@@ -12,7 +12,7 @@ feasibility and scope problems before anyone builds against a flawed model. The 
 (`rules/starter-contract.md` → Zones).
 
 **The starter owns the how.** Code conventions, naming rules, the standard RLS table, UI components and
-tokens are documented by the starter's own READMEs (`plugins/README.md`, `packages/plugin-kit/README.md`,
+tokens are documented by the starter's own READMEs (`plugins/README.md`, the `@jairus/plugin-kit` README,
 `branding/README.md`, each folder's README) and enforced by `definePlugin`, `composePlugins`,
 `db:setup`/`verify-rls` and `pnpm gate:core`. The design points at them (`read`) and never copies them;
 it records only the per-feature decisions the starter cannot know.
@@ -41,10 +41,10 @@ Schema and an example: `templates/feature/spec.json`; rules: `bin/lib/feature.mj
   (`change` · `point` · `files` · `read`) and `requests`. `point` is a contribution kind of
   `@jairus/plugin-kit` (`permissions nav tables migrations emails jobs on env audit orgActions roles
   repos features`) or `code` (domain and use-case code), `branding`, `route` (route files), `cli`;
-  mechanics and files per point: the starter's `plugins/README.md` and `packages/plugin-kit/README.md`. `read` names the starter README
+  mechanics and files per point: the starter's `plugins/README.md` and the `@jairus/plugin-kit` README. `read` names the starter README
   consulted. A need no point can meet is an **extension request** (`rules/pipeline.md`): listed in
   `requests`, becomes a `starter-gap` card, never worked around. A config card (no plugin) uses only
-  `branding`. No file under `packages/*`.
+  `branding`. No file in the installed `@jairus/*` core.
 - **`entry_points`** — each server action, route handler or read: `name`, `kind`, `path`, `guard` (org
   guard + action, user guard, permission, staff, public or webhook signature) and, for a mutation, the
   `audit` action written in the same transaction. These are the security decisions design review blocks on.
@@ -65,7 +65,7 @@ written at develop from the starter's recipe, not copied into the design. Policy
 ## Design system rules
 
 Visual source of truth: the palette and tokens `@jairus/ui` provides, selected in `@product/branding`
-(the starter's `packages/ui/README.md` and `branding/README.md`). `DESIGN.md` references **token names**, never raw values. **Prohibited:** raw
+(the `@jairus/ui` README and the starter's `branding/README.md`). `DESIGN.md` references **token names**, never raw values. **Prohibited:** raw
 hex/rgb, arbitrary Tailwind values, colours outside the tokens, hardcoded brand strings.
 **Required:** token classes, `@jairus/ui` components (a missing primitive is an extension request),
 WCAG AA contrast (4.5:1 normal, 3:1 large), mobile-native layouts.

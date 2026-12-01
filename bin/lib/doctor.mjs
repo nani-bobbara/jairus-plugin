@@ -56,7 +56,8 @@ export function runChecks({ mode, run, env = process.env, nodeVersion = process.
     }
   }
 
-  // What the starter declares it needs, read from the project's copy of it (never hardcoded here). Inside a project
+  // What the starter declares it needs, read from the project's copy of it (never hardcoded here), including the
+  // registry its @jairus/* core installs from. Inside a project
   // its gaps are failures; before init, read from the local starter, they are warnings: a heads-up, not a blocker.
   const isProduct = (dir) => fsImpl.existsSync(path.join(dir, '.jairus', 'jairus.json')) && fsImpl.existsSync(path.join(dir, 'package.json'));
   const project = starterDir ?? (isProduct(from) ? from : null);
@@ -70,7 +71,7 @@ export function runChecks({ mode, run, env = process.env, nodeVersion = process.
       : result('pass', 'starter requirements', 'no starter to read yet: set JAIRUS_STARTER_PATH, or run this inside a project'));
   }
   if (scope !== 'plugin' && starterPath) {
-    const req = readRequirements(starterPath, fsImpl);
+    const req = readRequirements(starterPath, fsImpl, env);
     const min = minVersion(req.nodeEngines);
     if (min) out.push(atLeast(nv, min) ? result('pass', 'starter runtime', `node ${nodeVersion} satisfies ${req.nodeEngines}`) : result(lvl('fail'), 'starter runtime', `node ${nodeVersion} does not satisfy the starter's ${req.nodeEngines}${note}`, `update Node.js on this machine to the current LTS or newer (the starter needs ${req.nodeEngines}); jairus does not install or pin Node`));
     const pm = /^([a-z]+)@(\d+)/.exec(req.packageManager ?? '');
@@ -80,6 +81,16 @@ export function runChecks({ mode, run, env = process.env, nodeVersion = process.
       if (!r.ok) out.push(result(lvl('fail'), pm[1], `${pm[1]} not found or failed (the starter declares ${req.packageManager})${note}`, `npm install -g ${req.packageManager} (or corepack enable, where corepack ships with your Node). If it is already installed, add the folder from \`npm config get prefix\` to your PATH`));
       else if (have[0] !== Number(pm[2])) out.push(result(lvl('fail'), pm[1], `${r.out.trim().split('\n')[0]} (the starter declares ${req.packageManager})${note}`, `npm install -g ${req.packageManager}`));
       else out.push(result('pass', pm[1], r.out.trim().split('\n')[0]));
+    }
+    if (req.corePackage) {
+      const want = `${req.corePackage}@${req.coreVersion}`;
+      if (!req.coreRegistry) out.push(result(lvl('fail'), 'core registry', `.npmrc has no @jairus:registry line, so ${want} cannot install${note}`, "restore the starter's .npmrc"));
+      else {
+        const r = run('npm', ['view', want, 'version', '--registry', req.coreRegistry]);
+        out.push(r.ok && r.out.trim()
+          ? result('pass', 'core registry', `${want} available from ${req.coreRegistry}`)
+          : result(lvl('fail'), 'core registry', `${want} not available from ${req.coreRegistry}${note}`, "start the registry the starter's .npmrc names and publish the core to it (development: the workspace's scripts/registry.sh, then pnpm registry:publish in jairus-packages), or sign in to the hosted registry"));
+      }
     }
     const count = req.sections.reduce((n, s) => n + s.vars.length, 0);
     out.push(result('pass', 'starter env', `${count} variable(s) in ${req.sections.length} section(s); run starter-requirements.mjs --status for what is set`));

@@ -78,7 +78,7 @@ Context  : • Plugin root: <absolute path — ${CLAUDE_PLUGIN_ROOT} resolved by
 Role     : • You are the <designer | developer | reviewer | deployer | planner | extender>.
            • You own <artifact production | implementation | scoring | release | backlog plan | scaffold>.
            • You do NOT present gates, move cards, write control files or INTENT.md, edit the
-             core (`packages/*`), or dispatch other agents.
+             core (`@jairus/*`), or dispatch other agents.
 Action   : • Produce: <outputs from the output contract> · Order · Blockers to signal back
 Format   : • Return the output-contract JSON defined in your agent file; do not truncate findings;
              signal gates and extension requests through the return value, never by presenting them.
@@ -158,7 +158,7 @@ Gate 3 → **Design Approved**. Next: `develop <feature>`.
 
 | Output | Requirement |
 |---|---|
-| Implementation | inside the plugin (domain → application → repos → manifest → migrations), `branding/` values, thin route files; **no diff under `packages/*`** |
+| Implementation | inside the plugin (domain → application → repos → manifest → migrations), `branding/` values, thin route files; **the core untouched (`jairus check` passes)** |
 | AC traceability | `// AC-N` on every export satisfying an AC, tests naming the criterion, and `implemented_at` / `test_at` filled in `spec.json` (`check-feature.mjs --built`) |
 | Local commits | per layer on `feature/<name>` |
 | QA | Gate P (branch) pushes it and opens the PR |
@@ -215,7 +215,7 @@ No card move; no domain logic: the feature itself is built by `develop`. Records
 - **Gate discipline.** Never advance past a gate without explicit human approval.
 - **Contract violations block** with the prescribed error. **Caps** live in `rules/gates.md`.
 - **The core is closed.** Any agent that finds a need the contribution points cannot meet returns an
-  `extension-request` (Ambiguity Protocol); no command edits `packages/*`, and `CLAUDE.md` is the
+  `extension-request` (Ambiguity Protocol); no command edits the `@jairus/*` core, and `CLAUDE.md` is the
   starter's — no command edits it.
 - **Finished cards stay finished.** A change after Review Passed is a new card (Unplanned Work Protocol).
 

@@ -26,8 +26,8 @@ const DEFAULT_FILES = [
 const fileArgs = args.flatMap((a, i) => (args[i - 1] === '--file' ? [a] : []))
 const files = fileArgs.length ? fileArgs.map((f) => [f, true]) : DEFAULT_FILES
 
-const PREFIXES = ['packages/', 'apps/', 'plugins/', 'branding/', 'docs/', '.github/']
-const EXACT = new Set(['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'turbo.json', 'package.json', '.env.example'])
+const PREFIXES = ['apps/', 'plugins/', 'branding/', '.github/']
+const EXACT = new Set(['AGENTS.md', 'README.md', 'turbo.json', 'package.json', '.env.example'])
 const PATTERN = /[<*{…\s]/
 const isStarterPath = (t) => EXACT.has(t) || PREFIXES.some((p) => t.startsWith(p) && t.length > p.length)
 

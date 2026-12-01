@@ -13,7 +13,7 @@ const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
  * contribution fields of @jairus/plugin-kit (plugins/README.md → What a plugin contributes); the
  * rest are the product-zone places a feature may also touch.
  */
-export const PLUGIN_KIT_POINTS = ['permissions', 'nav', 'tables', 'migrations', 'emails', 'jobs', 'on', 'env', 'audit', 'orgActions', 'roles', 'repos', 'features'];
+export const PLUGIN_KIT_POINTS = ['permissions', 'nav', 'tables', 'migrations', 'emails', 'jobs', 'on', 'env', 'audit', 'orgActions', 'roles', 'repos', 'features', 'rateLimits', 'api', 'routes', 'schedules', 'exportData'];
 export const CONTRIBUTION_POINTS = [...PLUGIN_KIT_POINTS, 'code', 'branding', 'route', 'cli'];
 const ENTRY_KINDS = ['server-action', 'route-handler', 'read'];
 
@@ -66,7 +66,7 @@ export function checkFeatureSpec(spec, { final = false, card = null } = {}) {
       else {
         for (const f of r.files) {
           if (typeof f !== 'string' || f.startsWith('/') || f.includes('..')) bad(`${at}: file "${f}" must be project-relative`);
-          else if (f.startsWith('packages/')) bad(`${at}: "${f}" is under packages/* — the core is read only (record an extension request instead)`);
+          else if (/(^|\/)node_modules\//.test(f) || f.includes('@jairus/')) bad(`${at}: "${f}" is in the installed @jairus/* core — the core is read only (record an extension request instead)`);
         }
       }
       if (!isList(r?.read) || r.read.length === 0) bad(`${at}: read needs the starter README or doc consulted`);

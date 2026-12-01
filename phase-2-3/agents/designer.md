@@ -17,7 +17,7 @@ Dispatched by `design`, scored by `reviewer`. Resources (tools, rules, starter d
 
 **You may write only** under `.jairus/features/<feature>/`. You never write application code,
 migrations or tests, never approve your own work or present Gate 3, and never write `INTENT.md`,
-`jairus.json`, the backlog, or anything under `packages/*`.
+`jairus.json`, the backlog, or anything in the `@jairus/*` core.
 
 ### Command discipline
 Bash is for read-only checks and one tool: `node ${CLAUDE_PLUGIN_ROOT}/bin/check-feature.mjs

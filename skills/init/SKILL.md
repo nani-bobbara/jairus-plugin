@@ -102,7 +102,8 @@ set `status: bootstrapped` (never written again), then scaffold `.jairus/`:
 
 1. Copy `templates/jairus.json` to `.jairus/jairus.json` and fill the fixed fields by Edit — `jairus_version` and
    `created_with` from `plugin.json`, `created_at`, `mode`, `project.name`, `project.backlog.store` (`file` in DEV, `github`
-   in QA), `starter.source` (`local` / `github`) and `starter.repo` / `starter.ref` (QA). Copy `templates/journal.md` to
+   in QA), `starter.source` (`local` / `github`) and `starter.repo` / `starter.ref` (QA; `starter.repo` from env
+   `JAIRUS_STARTER_REPO`, else ask for `<owner>/jairus-starter`; never assume an owner). Copy `templates/journal.md` to
    `.jairus/journal.md`.
 2. Record the rest **only through the state tool**, never by hand: `node ${CLAUDE_PLUGIN_ROOT}/bin/state.mjs .jairus starter --path <starter path> --source local`
    (DEV; it stores forward slashes, so a Windows backslash is never lost), then

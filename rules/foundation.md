@@ -26,7 +26,7 @@ Steps depend on the mode (`rules/modes.md`). A step that does not apply is recor
 | `mode` | asked | `dev` or `qa` |
 | `starter.source` | `local` in DEV, `github` in QA | where the starter comes from |
 | `starter.path` | resolved (`rules/modes.md`) | local starter folder (DEV) |
-| `starter.repo` / `starter.ref` | `Nani-Bobbara_CUDL/jairus-starter` / default branch | GitHub template (QA) |
+| `starter.repo` / `starter.ref` | env `JAIRUS_STARTER_REPO` (`<owner>/jairus-starter`, asked when unset) / default branch | GitHub template (QA) |
 | `starter.sha` / `starter.dirty` | recorded at F3 | the commit actually copied, and whether the tree was dirty |
 
 ## Steps and gates
@@ -63,7 +63,7 @@ exist before its backlog can: that ordering is settled when QA ships (Phase 3). 
 
 The plugin carries no vendor tool. It reads what the starter requires (`bin/starter-requirements.mjs`), reaches
 each service through the workspace's MCP servers, and runs only the starter's own commands
-(`rules/starter-contract.md` → Commands). Foundation writes no SQL.
+(`rules/starter-contract.md` → What the plugin calls). Foundation writes no SQL.
 
 | Task | Tool |
 |---|---|
@@ -155,11 +155,10 @@ of the same name.
 
 ### F4 — Prove the copy builds
 First the starter's prerequisites, read from the project's own copy: `node ${CLAUDE_PLUGIN_ROOT}/bin/doctor.mjs
---mode <dev|qa> --scope starter` (its runtime, package manager). A `FAIL` records F4 `failed` with its `fix:` line and
+--mode <dev|qa> --scope starter` (its runtime, package manager and core registry). A `FAIL` records F4 `failed` with its `fix:` line and
 stops; the human fixes it and re-runs `/jairus:ship`, which resumes here. Then install and run the starter's
-build checks (`rules/gates.md` → Build checks, `rules/starter-contract.md` → Commands): the first install after the
-copy is the plain install (it rewrites the lockfile once, because `dev-tools/` is not in the copy; commit it), then the
-core gate — all green. The starter's dev-tools gate is not run in a product. Do not scaffold or hand-wire anything.
+build checks (`rules/gates.md` → Build checks, `rules/starter-contract.md` → What the plugin calls): the install comes from the
+registry the starter's `.npmrc` names, which `doctor` has just checked; then the core gate and the zone check — all green. Do not scaffold or hand-wire anything.
 
 ### F5 — Neon project (neon MCP)
 DEV: run only by the `environment` card, never by the `bootstrap` card. After Gate F2 (QA) or the human's go-ahead,
@@ -205,7 +204,7 @@ Confirm the starter's workflows exist (`ci.yml`, `db.yml`, `security.yml`), bran
 
 ### F10 — First release 🚦 (QA)
 **Blocked** while `.github/workflows/` holds no deploy workflow (`rules/starter-contract.md` → CI):
-report `blocked: the starter ships no deploy path (starter register)` and record the step `failed`.
+report `blocked: the starter ships no deploy path (workspace roadmap)` and record the step `failed`.
 When the starter provides one: **Gate F10**, then run it per the starter's README and poll each
 Vercel build to `READY` via MCP.
 

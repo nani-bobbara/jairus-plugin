@@ -1,11 +1,11 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin.json",
   "name": "jairus",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Agentic micro-SaaS control plane for Claude Code: an interview-built INTENT.md, an ordered product backlog, and a project created from the jairus-starter template (starter in place, build proven, environment set up with you in the loop), tracked in .jairus/ so any session can resume. Every domain feature is a plugin on the closed starter core; the design, build and release commands arrive phase by phase. DEV builds locally; QA is GitHub-backed.",
-  "author": { "name": "Nani Bobbara", "email": "nani.bobbara@gmail.com" },
-  "homepage": "https://github.com/nani-bobbara/jairus-plugin",
-  "repository": "https://github.com/nani-bobbara/jairus-plugin",
+  "author": {
+    "name": "Jairus"
+  },
   "license": "UNLICENSED",
   "keywords": [
     "saas",

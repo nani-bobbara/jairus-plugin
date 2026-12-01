@@ -2,7 +2,7 @@
 
 The process rules for the `developer` and `extender` agents: what to read, what may change, how work is
 verified and committed. **Conventions are the starter's**: where code goes, naming, layering, imports, testing,
-UI and the standard table are in `AGENTS.md`, `CONTRIBUTING.md` and each folder README (read the ones you touch
+UI and the standard table are in `AGENTS.md`, `README.md` (section 12, *Making a change*) and each folder README (read the ones you touch
 first, `rules/delegation.md` says which); `pnpm gate:core` enforces what is tagged `[lint]`, `[type]`, `[test]`.
 Security policy: `${CLAUDE_PLUGIN_ROOT}/rules/security.md`.
 
@@ -20,10 +20,11 @@ points, return an AMBIGUITY (`rules/pipeline.md`; `kind: extension-request` for 
 
 ## The core is closed
 
-`packages/*` and `packages/infra/*` are read only. The diff of a feature branch touches only:
+The `@jairus/*` core is installed from the registry and read only. The diff of a feature branch touches only:
 `plugins/<id>/**`, `branding/**`, route files and composition wiring in `apps/portal` / `apps/admin`,
 `apps/cli/src/plugins.ts`, `.jairus/features/<f>/spec.json` (AC coverage) and the `.env.example` names the plugin
-declares. Anything under `packages/*` fails the zone check. Never bypass a lint rule with a disable comment and
+declares. A patched, overridden or copied core package, or a core version changed outside an upgrade card, fails the
+zone check (`pnpm exec jairus check`). Never bypass a lint rule with a disable comment and
 never weaken a test.
 
 ## The order of work

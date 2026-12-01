@@ -61,20 +61,21 @@ BLOCKING ISSUES (any ❌ or BLOCKER finding)
 
 "Build checks" means, at the project root, all green:
 
-1. `pnpm install --frozen-lockfile` (the first install after the copy is plain `pnpm install`, which
-   rewrites the lockfile once `dev-tools/` is gone; that lockfile is committed)
-2. `pnpm gate:core` — themes, type-check, lint (includes the boundary rules), package and app builds,
-   unit tests with coverage ≥ 90% per package (`rules/starter-contract.md` → Commands).
-3. **Zone check** — `git diff --stat <seed-commit>..HEAD -- packages/` is empty (the core is read
-   only, `rules/starter-contract.md` → Zones). Any line is a `[BLOCKER]`.
+1. `pnpm install --frozen-lockfile`, from the registry the project's `.npmrc` names (`doctor --scope starter`
+   checks it answers). If it fails only on an integrity mismatch of an `@jairus/*` package (the local development
+   registry republished the same version), run plain `pnpm install` once and commit the lockfile
+2. `pnpm gate:core` — root type-check, type-check and lint (includes the boundary rules), the app builds,
+   unit tests with coverage ≥ 90% per package (`rules/starter-contract.md` → What the plugin calls).
+3. **Zone check** — `pnpm exec jairus check` exits 0: the core is untouched and on the one version in
+   `jairus.json` (`rules/starter-contract.md` → Zones). Any failure is a `[BLOCKER]`.
 4. When a plugin table, migration, role or grant changed: `TARGET_ENV=development pnpm db:setup`
    exits 0 with `verify-rls` green.
 5. **Spec traceability** (a feature in develop or review) — `node ${CLAUDE_PLUGIN_ROOT}/bin/check-feature.mjs
    .jairus/features/<f>/spec.json --built --root .` passes: every AC has `implemented_at` and `test_at`, a
    `// AC-n` marker on or above the export, a test file that names the criterion, and every planned file exists.
 
-This is the only definition of the build checks; other files link here. `pnpm gate` (with
-`gate:dev`) is not run in a product: it needs `dev-tools/`.
+This is the only definition of the build checks; other files link here. `pnpm gate` runs the same
+checks as `pnpm gate:core`, the name CI uses.
 
 ## Database changes (Gate 4, Gates 7 and 8)
 
@@ -132,7 +133,7 @@ cleared or acknowledged by the human first).
 | **F1** — intent + breakdown | `init` | project summary; fixed stack (Neon + hexagonal monorepo from jairus-starter; domains as plugins); mode; dependency-ordered feature tree | intent captured (`project_name`, `display_name`, `one_liner`, persona, `mode`) · `check-intent.mjs --final` passes: `depends_on` forms a DAG, every feature has a non-empty `description` and an `out_of_scope` entry, every `feature` names a valid plugin id · a monetized product has a `config` card for its plans | `init` finalizes `.jairus/INTENT.md` (`status: bootstrapped`) and seeds `.jairus/jairus.json`; → F2 | revise and re-present — up to 2 additional passes (Caps), then escalate. Stop: nothing written |
 | **F2** — resource plan | `ship` | exactly what will be created, on which accounts, for the mode (`rules/foundation.md` → F2); starter source shown | every resource listed with its account · starter source shown · nothing billable created yet | `ship` runs F3–F9, recording each step | adjust and re-present. Stop: nothing provisioned |
 | **F10** — first release (QA) | `ship` | both Vercel projects, build status, migration status | F3–F9 `done` · build checks green · a starter deploy path exists | `ship` runs it and polls each build `READY` | fix and re-present. Stop: resume from F10 |
-| **F-VERIFY** — skeleton proof | `ship` | evidence per check, each ✅/❌ | DEV (scope `skeleton`): build checks green · backlog valid · empty env files in place with their pre-live items · no tracked secret. **Environment proof** (DEV, run by `board --env`, scope `release` needs QA): both apps start (`pnpm dev`); portal landing and `/sign-up` render and the auth route answers · the seeded admin (`ADMIN_EMAIL`) signs in to admin and admin sign-up returns 404 · a member account is refused by admin and a staff account by the portal · `pnpm db:verify-rls` exit 0 and RLS `ENABLE` + `FORCE` confirmed on the dev branch via read-only neon MCP · no tracked secret. QA adds: both deploys `READY`, neither Vercel project Git-connected, Preview protection on (scope `release`). Flows that need an emailed link are reported `blocked: validated last (starter register)`, never ✅ | `board` sets `foundation.status = "green"` and `scope`, and the `bootstrap` card → Done | fix the failing check and re-present. Stop: foundation stays `pending` |
+| **F-VERIFY** — skeleton proof | `ship` | evidence per check, each ✅/❌ | DEV (scope `skeleton`): build checks green · backlog valid · empty env files in place with their pre-live items · no tracked secret. **Environment proof** (DEV, run by `board --env`, scope `release` needs QA): both apps start (`pnpm dev`); portal landing and `/sign-up` render and the auth route answers · the seeded admin (`ADMIN_EMAIL`) signs in to admin and admin sign-up returns 404 · a member account is refused by admin and a staff account by the portal · `pnpm db:verify-rls` exit 0 and RLS `ENABLE` + `FORCE` confirmed on the dev branch via read-only neon MCP · no tracked secret. QA adds: both deploys `READY`, neither Vercel project Git-connected, Preview protection on (scope `release`). Flows that need an emailed link are reported `blocked: validated last (workspace roadmap)`, never ✅ | `board` sets `foundation.status = "green"` and `scope`, and the `bootstrap` card → Done | fix the failing check and re-present. Stop: foundation stays `pending` |
 | **2** — backlog write | `board` | the plan: feature cards with type, `depends_on`, stage Backlog; DEV: `.jairus/product-backlog.json` to be written; QA: GitHub Project, milestones, labels | plan previewed read-only · every INTENT feature mapped to a card · `depends_on` (DEV) / `blocked-by` labels (QA) on every dependent · nothing written yet | `board` writes `.jairus/product-backlog.json` (DEV) or dispatches the planner in create mode and verifies every object via github MCP (QA); cards start in **Backlog** | revise the INTENT feature list and re-run `/jairus:board`. Stop: backlog deferred |
 | **3** — design handover | `design` | feature, score + trend, the four artifacts, the Extension plan (from `spec.json`), the plugin it names, open questions (must be empty) | PRD.md, DESIGN.md, ADR.md and `spec.json` present, no `{{placeholder}}` · `check-feature.mjs --final --intent` passes (ACs, plan rows on known contribution points, no core edit, entry-point guards and audits) · no unresolved open question · design review ≥ 8/10 · no BLOCKER · no `out_of_scope` item | `design` sets `spec.json` `status: "approved"`; card → **Design Approved** | up to 2 additional passes (Caps), then escalate. Stop: card stays in **Design** |
 | **4** — schema (conditional: any plugin table, migration, role or grant) | `develop` (developer signals `gate4`) | the plugin's migration SQL and `_journal.json`, the class of each new table, the RLS policies, the manifest `tables` entries (grants), reversibility | SQL shown · every table is class `business` with `org_id` + RLS `ENABLE` + `FORCE` and the standard policies · declared in the manifest `tables` · no statement touches a core table or `neon_auth` · reversibility noted | the developer runs `TARGET_ENV=development pnpm db:setup` (Database changes, above) and reports `verify-rls` green; production waits for Gate 8 | developer revises and re-signals — up to 2 additional passes, then escalate. Stop: develop pauses at the schema step |

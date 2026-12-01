@@ -161,16 +161,15 @@ test('intent problems are reported', () => {
   assert.ok(checkIntent(config).some((e) => e.includes('no plugin')));
 });
 
-test('CLI: copy-starter copies tracked + untracked files, skips dev-tools and ignored files, reports sha and dirty', () => {
+test('CLI: copy-starter copies tracked + untracked files, skips ignored files, writes jairus.json, reports sha and dirty', () => {
   const dir = tmp();
   const starter = path.join(dir, 'jairus-starter');
   const sh = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8' });
-  fs.mkdirSync(path.join(starter, 'dev-tools'), { recursive: true });
   fs.mkdirSync(path.join(starter, 'apps', 'portal'), { recursive: true });
   fs.mkdirSync(path.join(starter, 'node_modules', 'x'), { recursive: true });
-  fs.writeFileSync(path.join(starter, 'package.json'), JSON.stringify({ name: 'jairus-starter' }));
+  fs.writeFileSync(path.join(starter, 'package.json'), JSON.stringify({ name: 'jairus-starter', devDependencies: { '@jairus/config': '1.2.0' } }));
   fs.writeFileSync(path.join(starter, '.gitignore'), 'node_modules\n.env.local\n');
-  fs.writeFileSync(path.join(starter, 'dev-tools', 'x.md'), 'x');
+  fs.writeFileSync(path.join(starter, 'apps', 'portal', 'package.json'), JSON.stringify({ name: 'portal', dependencies: { '@jairus/domain': '1.2.0', '@product/branding': 'workspace:*' } }));
   fs.writeFileSync(path.join(starter, 'apps', 'portal', 'a.ts'), 'a');
   fs.writeFileSync(path.join(starter, 'gone.txt'), 'g');
   fs.writeFileSync(path.join(starter, 'node_modules', 'x', 'i.js'), 'i');
@@ -190,10 +189,16 @@ test('CLI: copy-starter copies tracked + untracked files, skips dev-tools and ig
   assert.match(info.sha, /^[0-9a-f]{40}$/);
   const has = (f) => fs.existsSync(path.join(dest, ...f.split('/')));
   assert.ok(has('package.json') && has('apps/portal/a.ts') && has('untracked.txt'));
-  assert.ok(!has('dev-tools/x.md') && !has('node_modules/x/i.js') && !has('gone.txt') && !has('.env.local'));
+  assert.ok(!has('node_modules/x/i.js') && !has('gone.txt') && !has('.env.local'));
   assert.ok(has('.git'));
+  assert.equal(info.core, '1.2.0');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dest, 'jairus.json'), 'utf8')), { version: '1.2.0' });
   assert.equal(sh(dest, 'symbolic-ref', '--short', 'HEAD').stdout.trim(), 'main');
   assert.equal(bin('copy-starter.mjs', '--starter', starter, '--dest', dest).status, 1); // non-empty destination
+  fs.writeFileSync(path.join(starter, 'apps', 'portal', 'package.json'), JSON.stringify({ name: 'portal', dependencies: { '@jairus/domain': '1.3.0' } }));
+  const split = bin('copy-starter.mjs', '--starter', starter, '--dest', path.join(dir, 'p3'));
+  assert.equal(split.status, 1); // the core on two versions
+  assert.match(split.stderr, /several versions/);
   fs.writeFileSync(path.join(starter, 'package.json'), JSON.stringify({ name: 'other' }));
   assert.equal(bin('copy-starter.mjs', '--starter', starter, '--dest', path.join(dir, 'p2')).status, 1); // not a starter
 });
@@ -203,7 +208,7 @@ test('CLI: copy-starter in place keeps the seed files and refuses foreign conten
   const starter = path.join(dir, 'jairus-starter');
   const sh = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8' });
   fs.mkdirSync(starter, { recursive: true });
-  fs.writeFileSync(path.join(starter, 'package.json'), JSON.stringify({ name: 'jairus-starter' }));
+  fs.writeFileSync(path.join(starter, 'package.json'), JSON.stringify({ name: 'jairus-starter', devDependencies: { '@jairus/config': '1.2.0' } }));
   fs.writeFileSync(path.join(starter, 'README.md'), 'starter readme');
   sh(starter, 'init', '-q'); sh(starter, 'add', '-A');
   sh(starter, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'init');

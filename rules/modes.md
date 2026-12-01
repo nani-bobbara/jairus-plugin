@@ -26,8 +26,8 @@ foundation steps (F8–F10, `rules/foundation.md`) then remain for `ship` to res
 
 | `starter.source` | Behaviour (`rules/foundation.md` → F3) |
 |---|---|
-| `local` | resolve `starter.path`, copy the tracked and untracked-but-not-ignored files (`git ls-files -co --exclude-standard`) **excluding** `.git`, `node_modules`, build output and `dev-tools/`; `git init`; record `starter.sha` (the starter's `HEAD`) and `starter.dirty` (true when its working tree had uncommitted changes) |
-| `github` | `gh repo create <owner>/<name> --private --template <starter.repo> --clone` (or clone `starter.ref` and re-init); record the cloned `starter.sha` |
+| `local` | resolve `starter.path`, copy the tracked and untracked-but-not-ignored files (`git ls-files -co --exclude-standard`) **excluding** `.git`, `node_modules` and build output; write the root `jairus.json` (the `@jairus/*` version the starter pins); `git init`; record `starter.sha` (the starter's `HEAD`) and `starter.dirty` (true when its working tree had uncommitted changes) |
+| `github` | `gh repo create <owner>/<name> --private --template <starter.repo> --clone` (or clone `starter.ref` and re-init); write the root `jairus.json` as for `local`; record the cloned `starter.sha` |
 
 Resolution order for `starter.path`: the value in `.jairus/jairus.json` → env `JAIRUS_STARTER_PATH` → walk up
 from the workspace to a folder named `jairus-starter` whose `package.json` `name` is

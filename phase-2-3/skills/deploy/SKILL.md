@@ -72,6 +72,6 @@ QA  : ✅ Released — <n> cards → Done · production READY · <urls>
 | DEV: a Gate P precondition fails | The gate shows ❌ and cannot be approved; fix and rerun |
 | DEV: `gh repo create` or the push fails | Report the error; the local state is unchanged — rerun to retry |
 | QA: foundation scope is not `release` | Stop with the next incomplete release step (F8–F10) |
-| QA: the starter ships no deploy path | `blocked`; nothing was changed; the register item is the starter's |
+| QA: the starter ships no deploy path | `blocked`; nothing was changed; the open item is in the workspace roadmap |
 | QA: `main` moved since Gate 7 | `blocked`: rerun `/jairus:deploy` |
 | QA: a production step fails at the cap | Escalate per [gates.md](${CLAUDE_PLUGIN_ROOT}/rules/gates.md); cards stay in Deploy |

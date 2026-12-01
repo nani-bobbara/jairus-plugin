@@ -9,7 +9,7 @@ status: draft      # draft | approved
 
 <!-- NOTE: Complete this after the PRD is approved (Gate 3 needs both). The developer builds exactly
      this design and the spec.json Extension plan. Starter facts and zones: rules/starter-contract.md. The core
-     (packages/*) is read only: the feature is a plugin, values go in branding/, screens are thin
+     (@jairus/*, installed from the registry) is read only: the feature is a plugin, values go in branding/, screens are thin
      route files in the apps. -->
 
 ## 1. Architecture Overview

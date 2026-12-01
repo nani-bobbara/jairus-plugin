@@ -2,7 +2,7 @@
 
 What the plugin does and never does while it drives agents and tools. **How code must be secure is the
 starter's**: its data-access and tenancy model, authentication, RBAC, audit, input validation and delivery
-rules are in `README.md` (security and data sections), `CONTRIBUTING.md` and the README of each folder, tagged
+rules are in `README.md` (security and data sections, and section 12, *Making a change*) and the README of each folder, tagged
 `[lint]` `[type]` `[test]` `[review]`. The reviewer enforces the `[review]` ones (`rules/starter-contract.md`);
 `pnpm gate:core` enforces the rest. Nothing of that is copied here.
 
@@ -35,8 +35,8 @@ rules are in `README.md` (security and data sections), `CONTRIBUTING.md` and the
 - **Nothing leaves the machine before Gate P** (`rules/gates.md`): no repo creation, no push, no PR. Never
   force-push; never push to `main` except the single initial check-in; in QA changes reach `main` only through a
   PR with the required check green and Gate 6.
-- **The core is read only** for every agent (`rules/starter-contract.md` → Zones); any diff under `packages/*`
-  is a `[BLOCKER]`.
+- **The core is read only** for every agent (`rules/starter-contract.md` → Zones); a failing zone check
+  (`pnpm exec jairus check`) is a `[BLOCKER]`.
 - **Gated writes only after approval:** Gate 4 (schema on the dev branch), Gate 5 (live payment objects), Gates
   7–8 (staging, production), Gate P. Every write is read back to verify it.
 - **Hosting (QA):** projects are never Git-connected, so no push or merge can deploy; preview deployments keep
