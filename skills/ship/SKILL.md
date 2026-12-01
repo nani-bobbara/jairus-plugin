@@ -40,10 +40,11 @@ Record each step with `node ${CLAUDE_PLUGIN_ROOT}/bin/state.mjs .jairus step <F-
    and is a jairus-starter; if not, re-resolve it (`JAIRUS_STARTER_PATH`, then the sibling search) and record the corrected
    path (the state tool stores forward slashes).
 2. **F3** the project in place: `bin/copy-starter.mjs --starter <path> --dest . --keep .jairus,.claude,README.md`; copy
-   `templates/settings.json` to `.claude/settings.json` if absent; make sure `.gitignore` ignores `.env*` except
+   `templates/settings.json` to `.claude/settings.json` if absent, replacing `{{JAIRUS_PLUGIN_REPO}}` with the git URL of the
+   plugin's marketplace repository (env `JAIRUS_PLUGIN_REPO`; ask when unset, never guess an owner); make sure `.gitignore` ignores `.env*` except
    `.env.example` and not `.jairus/`. Record the pin with
-   `state.mjs .jairus starter --path <path> --sha <40 hex> --dirty <bool> --core <core zones> --product <product zones>`
-   (the zones are the Core and Product rows of `rules/starter-contract.md` → Zones). The workspace's existing `.git` history
+   `state.mjs .jairus starter --path <path> --sha <40 hex> --dirty <bool> --core @jairus/* --product <product zones>`
+   (the Product row of `rules/starter-contract.md` → Zones; the core version is in the root `jairus.json` the copy wrote). The workspace's existing `.git` history
    (if any) is reported to the human, not rewritten. Commit `chore: jairus seed`. Step F3 `done`.
 3. **F4** prove the copy builds: `node ${CLAUDE_PLUGIN_ROOT}/bin/doctor.mjs --mode dev --scope starter` (a `FAIL`: print its
    `fix:` line, step F4 `failed`, go to Step 4 — the human fixes it and re-runs `/jairus:ship`), then the starter's install and

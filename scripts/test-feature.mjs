@@ -35,7 +35,7 @@ const has = (errs, needle) => errs.some((e) => e.includes(needle));
 
 test('a complete spec passes; the points are the starter\'s contribution kinds plus four product-zone places', () => {
   assert.deepEqual(checkFeatureSpec(GOOD), []);
-  assert.deepEqual(PLUGIN_KIT_POINTS, ['permissions', 'nav', 'tables', 'migrations', 'emails', 'jobs', 'on', 'env', 'audit', 'orgActions', 'roles', 'repos', 'features']);
+  assert.deepEqual(PLUGIN_KIT_POINTS, ['permissions', 'nav', 'tables', 'migrations', 'emails', 'jobs', 'on', 'env', 'audit', 'orgActions', 'roles', 'repos', 'features', 'rateLimits', 'api', 'routes', 'schedules', 'exportData']);
   assert.deepEqual(CONTRIBUTION_POINTS.slice(PLUGIN_KIT_POINTS.length), ['code', 'branding', 'route', 'cli']);
 });
 
@@ -49,7 +49,7 @@ test('only process facts are checked; the starter owns naming, classes and RLS',
 });
 
 test('the core is closed and the plan uses known contribution points', () => {
-  assert.ok(has(problems((s) => { s.extension_plan.rows[0].files = ['packages/domain/src/x.ts']; }), 'core is read only'));
+  assert.ok(has(problems((s) => { s.extension_plan.rows[0].files = ['node_modules/@jairus/domain/dist/index.js']; }), 'core is read only'));
   assert.ok(has(problems((s) => { s.extension_plan.rows[0].point = 'core-edit'; }), 'not a contribution point'));
   assert.ok(has(problems((s) => { s.extension_plan.rows[0].files = ['../escape.ts']; }), 'project-relative'));
   assert.ok(has(problems((s) => { s.extension_plan.rows[0].read = []; }), 'read needs'));
@@ -124,7 +124,7 @@ test('CLI: check-feature and render-feature', () => {
   assert.equal(bin('check-feature.mjs', specFile, '--intent', intent).status, 0);
   fs.writeFileSync(intent, '---\nschema_version: "3.0"\nfeatures:\n  - name: item-create\n    plugin: scheduling\n    type: feature\n---\n');
   assert.equal(bin('check-feature.mjs', specFile, '--intent', intent).status, 1);
-  const bad = clone(GOOD); bad.extension_plan.rows[0].files = ['packages/application/src/x.ts'];
+  const bad = clone(GOOD); bad.extension_plan.rows[0].files = ['apps/portal/node_modules/@jairus/application/dist/index.js'];
   fs.writeFileSync(specFile, JSON.stringify(bad));
   const r = bin('check-feature.mjs', specFile);
   assert.equal(r.status, 1);

@@ -32,7 +32,7 @@ string or secret on a command line, SQL through the neon MCP, `rm -rf` outside t
 
 1. The starter ships a deploy path: `.github/workflows/` holds a release workflow beyond `ci.yml`, `db.yml`
    and `security.yml` (`rules/starter-contract.md` → CI). None → return `status: blocked`,
-   blocker `the starter ships no deploy path (starter register)`; do nothing else.
+   blocker `the starter ships no deploy path (workspace roadmap)`; do nothing else.
 2. No Git connection on either Vercel project (vercel MCP); connected → `blocked`.
 3. Preview deployment protection is on (preview serves the data its env points at).
 

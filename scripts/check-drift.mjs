@@ -68,15 +68,18 @@ const FORBIDDEN = [
   ['@app/db'], ['@app/core'], ['packages/db'], ['packages/core'], ['npm run'], ['npm test'],
   ['requireAdmin'], ['Gate 1'], ['/jairus:adopt'], ['forced first-login'], ['mustResetPassword'],
   ['localMarketplaces'],
+  // the starter has no core source and no developer helpers: the core is installed from a registry
+  ['dev-tools'], ['gate:dev'], ['packages/infra'], ['packages/plugin-kit'], ['packages/ui/'], ['starter register'],
   ['docs/INTENT.md'], ['docs/features'],
+  // README files are the only documentation, in every repository
+  ['CONTRIBUTING.md'], ['ARCHITECTURE.md'], ['docs/INFRA'], ['docs/roadmap'],
   // the plugin is product-agnostic: no invented sample domain in shipped docs (the starter's docs name no product either)
   ['invoicing'], ['freelanc'], ['supabase', true], ['firebase', true],
   // the plugin carries no vendor CLI or credential: services are reached through MCP, secrets stay with the human
   ['neonctl'], ['NEON_API_KEY'], ['VERCEL_TOKEN'], ['apps/cli/.env'],
 ];
 const SCAN_EXT = new Set(['.md', '.json', '.mjs', '.yml', '.yaml', '.svg', '.txt', '.sh']);
-const SKIP_DIRS = new Set(['.git', 'node_modules', '.superpowers']);
-const SKIP_PREFIX = ['docs/superpowers/'];
+const SKIP_DIRS = new Set(['.git', 'node_modules']);
 const SKIP_FILES = new Set(['scripts/check-drift.mjs', 'scripts/test-doctor.mjs', 'scripts/test-requirements.mjs']);
 const HIT_CAP = 3;
 
@@ -84,7 +87,7 @@ function* walk(rel) {
   for (const d of listDir(rel)) {
     const r = rel ? `${rel}/${d.name}` : d.name;
     if (d.isDirectory()) {
-      if (SKIP_DIRS.has(d.name) || SKIP_PREFIX.some((p) => `${r}/`.startsWith(p))) continue;
+      if (SKIP_DIRS.has(d.name)) continue;
       yield* walk(r);
     } else if (d.isFile()) yield r;
   }
@@ -300,7 +303,7 @@ function checkManifests() {
       if (!m) fail('manifest', 'README.md', 'first heading has no v<semver>', idx >= 0 ? idx + 1 : undefined);
       else if (m[1] !== pj.version) fail('manifest', 'README.md', `header v${m[1]} != plugin.json version ${pj.version}`, idx + 1);
     }
-    for (const [rel, re, what] of [['README.md', /^> \*\*Version (\S+):/m, 'Version line'], ['docs/ARCHITECTURE.md', /^Version `([^`]+)`/m, 'Version line']]) {
+    for (const [rel, re, what] of [['README.md', /^> \*\*Version (\S+):/m, 'Version line']]) {
       if (!exists(rel)) continue;
       const m = re.exec(read(rel));
       if (!m) fail('manifest', rel, `${what} not found`);
@@ -320,7 +323,7 @@ function checkTemplates() {
   // template nobody reads cannot linger. The feature templates are named as a folder.
   const corpus = [];
   for (const rel of walk('')) {
-    if (rel.startsWith('templates/') || rel.startsWith('docs/') || rel.startsWith('scripts/')) continue;
+    if (rel.startsWith('templates/') || rel.startsWith('scripts/')) continue;
     if (!SCAN_EXT.has(path.extname(rel).toLowerCase())) continue;
     corpus.push(read(rel));
   }
@@ -406,7 +409,7 @@ function checkEncoding() {
 function checkSkillRefs() {
   const known = new Set(COMMAND_SKILLS);
   for (const rel of walk('')) {
-    if (path.extname(rel).toLowerCase() !== '.md' || rel.startsWith('docs/superpowers/') || rel === 'README.md') continue;
+    if (path.extname(rel).toLowerCase() !== '.md' || rel === 'README.md') continue;
     read(rel).split(/\r?\n/).forEach((line, i) => {
       for (const m of line.matchAll(/(?:skills\/|jairus:)([a-z][a-z-]*)\b/g)) {
         if (!known.has(m[1]) && !/^(skills|name|SKILL)$/.test(m[1]) && !/\*/.test(line.slice(m.index, m.index + m[0].length + 2))) fail('skill-ref', rel, `names the skill "${m[1]}", which the plugin does not ship`, i + 1);

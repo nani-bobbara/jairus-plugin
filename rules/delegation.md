@@ -10,7 +10,7 @@ command-skill never restates an agent's resources: it dispatches by name, and th
 | Layer | Owns | Never |
 |---|---|---|
 | **Command-skill** (`skills/<command>/`) | preflight, input contract, dispatch, verifying the return, presenting gates, card moves and control-file writes, MCP reads and gated writes, git commits at commit points | writes application code, design artifacts or tests |
-| **Agent** (`agents/<name>.md`) | one procedure and its return JSON | presents a gate, moves a card, writes a control file or `INTENT.md`, edits `packages/*`, dispatches another agent |
+| **Agent** (`agents/<name>.md`) | one procedure and its return JSON | presents a gate, moves a card, writes a control file or `INTENT.md`, edits the `@jairus/*` core, dispatches another agent |
 | **Rules** (`rules/`) | the process contracts, each stated once | procedure for one agent; copies of starter guidance |
 | **Starter docs** (in the product) | stack, conventions, security model, how to extend | — they are read, never copied into the plugin |
 | **`bin/` tools** | deterministic checks and writes | judgment |
@@ -24,7 +24,7 @@ their phase, and keep their rows here so the contract is written once.
 `disallowedTools: Agent`, so no agent can spawn another. Bash cannot be scoped in frontmatter (agent `tools` takes bare names; a `Bash(…)` entry would remove the whole tool), so
 each agent file has a *Command discipline* paragraph listing the commands it may run and the project's
 `permissions` (`templates/settings.json`) hold the hard limits. Command names in agent files are the starter's
-(`rules/starter-contract.md` → Commands); if the starter renames them, that file is the one place to update. MCP tools are for read-only checks an agent
+(`rules/starter-contract.md` → What the plugin calls); if the starter renames them, that file is the one place to update. MCP tools are for read-only checks an agent
 must repeat itself; gated writes are the command's (`rules/mcp-usage.md`).
 
 | Agent | Dispatched by | Model | Tools | Rules to read | May write |
@@ -57,13 +57,13 @@ name; `<plan-read>` = each doc named in the `read` column of `.jairus/features/<
 
 | Command | Agent | Project files to pass (read first) |
 |---|---|---|
-| design | designer | `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `plugins/README.md`, `packages/plugin-kit/README.md`, `branding/README.md`, `packages/ui/README.md` |
-| design | reviewer | `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `plugins/README.md`, `packages/plugin-kit/README.md`, `branding/README.md` |
-| develop | developer | `AGENTS.md`, `CONTRIBUTING.md`, `.jairus/features/<f>/spec.json`, `.jairus/features/<f>/DESIGN.md`, `<plan-read>`, `<touched-dir>/README.md` (optional) |
-| review | reviewer | `AGENTS.md`, `CONTRIBUTING.md`, `.jairus/features/<f>/spec.json`, `<plan-read>`, `<touched-dir>/README.md` (their `[review]` rules are the checklist) |
-| review | developer | `AGENTS.md`, `CONTRIBUTING.md`, `.jairus/features/<f>/spec.json`, `.jairus/features/<f>/DESIGN.md`, `<touched-dir>/README.md` (optional) |
+| design | designer | `AGENTS.md`, `README.md`, `plugins/README.md`, the `@jairus/plugin-kit` README, `branding/README.md`, the `@jairus/ui` README |
+| design | reviewer | `AGENTS.md`, `README.md`, `plugins/README.md`, the `@jairus/plugin-kit` README, `branding/README.md` |
+| develop | developer | `AGENTS.md`, `README.md` (section 12), `.jairus/features/<f>/spec.json`, `.jairus/features/<f>/DESIGN.md`, `<plan-read>`, `<touched-dir>/README.md` (optional) |
+| review | reviewer | `AGENTS.md`, `README.md` (section 12), `.jairus/features/<f>/spec.json`, `<plan-read>`, `<touched-dir>/README.md` (their `[review]` rules are the checklist) |
+| review | developer | `AGENTS.md`, `README.md` (section 12), `.jairus/features/<f>/spec.json`, `.jairus/features/<f>/DESIGN.md`, `<touched-dir>/README.md` (optional) |
 | deploy | deployer | `README.md`, `.env.example`, `.github/workflows/ci.yml`, `.github/workflows/db.yml` |
-| extend | extender | `AGENTS.md`, `plugins/README.md`, `packages/plugin-kit/README.md`, `apps/cli/README.md`, `branding/README.md` |
+| extend | extender | `AGENTS.md`, `plugins/README.md`, the `@jairus/plugin-kit` README, `apps/cli/README.md`, `branding/README.md` |
 | board | planner | — (it works from `INTENT.md` and the backlog) |
 
 ### Orchestrator protocol

@@ -22,9 +22,9 @@ const read = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'jairus.json'), 
 
 test('a Windows path is stored with forward slashes', () => {
   assert.equal(normalizePath('C:\\Sandbox\\github\\jairus\\jairus-starter'), 'C:/Sandbox/github/jairus/jairus-starter');
-  const j = setStarter(template(), { path: 'C:\\x\\y', sha: 'a'.repeat(40), dirty: 'false', core: ['packages/*'], product: ['plugins/*', 'branding/'] });
+  const j = setStarter(template(), { path: 'C:\\x\\y', sha: 'a'.repeat(40), dirty: 'false', core: ['@jairus/*'], product: ['plugins/*', 'branding/'] });
   assert.equal(j.starter.path, 'C:/x/y');
-  assert.deepEqual(j.starter.zones, { core: ['packages/*'], product: ['plugins/*', 'branding/'] });
+  assert.deepEqual(j.starter.zones, { core: ['@jairus/*'], product: ['plugins/*', 'branding/'] });
   assert.throws(() => setStarter(template(), { sha: 'abc' }), /40 hex/);
 });
 
@@ -53,7 +53,7 @@ test('CLI: step, next, starter, foundation, journal and show', () => {
   const dir = mkDir();
   assert.equal(state(dir, 'step', 'F0', 'done', '--ref', 'doctor --scope plugin').status, 0);
   assert.equal(state(dir, 'step', 'F1', 'bogus').status, 1);
-  assert.equal(state(dir, 'starter', '--path', 'C:\\Sandbox\\jairus-starter', '--sha', 'b'.repeat(40), '--core', 'packages/*', '--product', 'plugins/*,branding/').status, 0);
+  assert.equal(state(dir, 'starter', '--path', 'C:\\Sandbox\\jairus-starter', '--sha', 'b'.repeat(40), '--core', '@jairus/*', '--product', 'plugins/*,branding/').status, 0);
   assert.equal(state(dir, 'foundation', '--status', 'green', '--scope', 'skeleton').status, 0);
   assert.equal(state(dir, 'next', '--command', '/jairus:ship', '--reason', 'run bootstrap', '--phase', 'start', '--current', 'backlog approved', '--blocker', 'pnpm missing').status, 0);
   assert.equal(state(dir, 'journal', '--command', 'init', '--event', 'Gate F1 approved', '--next', '/jairus:board').status, 0);

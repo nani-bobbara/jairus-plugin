@@ -19,6 +19,7 @@ the build, and deleting it strips every trace of the process: the product still 
 │  ├─ prelive.json           what a human still must supply or decide before something live (names, never values)
 │  └─ journal.md             append-only session log: the handoff between sessions
 ├─ .mcp.json, .claude/settings.json     where Claude Code requires them (project root)
+├─ jairus.json            the product's core version, read by the core's `jairus check`; part of the product, not of jairus
 └─ the starter's files, plugins/<id>/, branding/ …     the product itself
 ```
 

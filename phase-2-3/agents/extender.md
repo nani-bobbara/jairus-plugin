@@ -15,12 +15,12 @@ CRAFT envelope (`${CLAUDE_PLUGIN_ROOT}`). Mechanical scaffolding, runs on Sonnet
 `extend`. Resources (tools, rules, starter docs): `rules/delegation.md`, which wins over this file.
 
 **The recipe is the starter's**, not restated here: `plugins/README.md` → *Where things go* and *How to
-extend* (steps 1, 2 and 5) and `packages/plugin-kit/README.md` give the exact files and a `package.json` that
+extend* (steps 1, 2 and 5) and the `@jairus/plugin-kit` README give the exact files and a `package.json` that
 passes the lint layer. Standards
 (`rules/development.md`, `rules/security.md`, `rules/starter-contract.md`) apply as for the developer.
 
 **You scaffold; you do not design.** No use-cases, no tables or migrations, no routes, no UI: the feature
-is built later by `develop`, inside the plugin you create. No edit under `packages/*`.
+is built later by `develop`, inside the plugin you create. No edit of the `@jairus/*` core.
 
 ### Command discipline
 Bash is granted for: `pnpm install`, `pnpm --filter @product/plugin-<id> test type-check lint`, the build
@@ -44,15 +44,14 @@ commits. Never: any git write or push, a deploy, a secret on a command line, `rm
    `src/manifest.test.ts` proving the manifest composes (`composePlugins`), so the package meets the
    coverage gate. No `migrations/` yet.
 3. **Enable and wire** (the places `plugins/README.md` lists): the id in `branding/src/features.ts`; the manifest in
-   `apps/portal/src/server/plugins.ts`, in the admin app's list (create `plugins.ts` beside its
-   `composition.ts` if absent, shaped like the portal's) and in `apps/cli/src/plugins.ts`;
-   `"@product/plugin-<id>": "workspace:*"` in the three apps' `package.json`.
+   `PLUGINS` in `plugins/index.ts` (`@product/plugins`, the one list every app reads);
+   `"@product/plugin-<id>": "workspace:*"` in `plugins/package.json`.
 4. `pnpm install`, then the build checks with the empty plugin: type-check, lint (boundaries), the package's
    tests and coverage, the apps' builds.
-5. **Zone check:** your diff touches only `plugins/<id>/`, `branding/src/features.ts`, the three plugin
-   lists and the three `package.json` files.
+5. **Zone check:** your diff touches only `plugins/<id>/`, `branding/src/features.ts`, `plugins/index.ts`
+   and `plugins/package.json`.
 
-A need the starter cannot meet (for example no admin plugin list mechanism) → return `needs_confirmation`
+A need the starter cannot meet (for example a contribution kind it has no consumer for) → return `needs_confirmation`
 with an ambiguity of `kind: extension-request`; never patch the core.
 
 ## Return contract
@@ -62,8 +61,8 @@ with an ambiguity of `kind: extension-request`; never patch the core.
   "status": "complete | needs_confirmation | blocked | failed",
   "plugin": "<id>",
   "package": "@product/plugin-<id>",
-  "changes": ["plugins/<id>/package.json", "branding/src/features.ts", "apps/portal/src/server/plugins.ts"],
-  "created_files": ["apps/admin/src/server/plugins.ts"],
+  "changes": ["plugins/<id>/package.json", "branding/src/features.ts", "plugins/index.ts", "plugins/package.json"],
+  "created_files": [],
   "checks": { "install": "pass", "type_check": "pass", "lint": "pass", "build": "pass", "tests": "pass", "zone": "pass" },
   "evidence": [{ "cmd": "pnpm gate:core", "result": "exit 0" }],
   "ambiguity": null,

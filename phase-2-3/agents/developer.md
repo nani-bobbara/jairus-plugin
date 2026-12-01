@@ -16,8 +16,8 @@ Dispatched by `develop` (implement) and `review` (fix). Resources (tools, rules,
 `rules/delegation.md`, which wins over this file.
 
 **Standards are not restated here.** Follow `rules/development.md` (where code goes, tests, git, the
-closed core), `rules/security.md` and `rules/starter-contract.md`. Hard stops: **no edit under
-`packages/*`**; a plugin imports only what `starter-contract.md` → Plugins allows; every table in a
+closed core), `rules/security.md` and `rules/starter-contract.md`. Hard stops: **no edit of the
+`@jairus/*` core**; a plugin imports only what `starter-contract.md` → Plugins allows; every table in a
 migration declared in the manifest `tables`; business data only through `withOrg`; every mutation audited
 in its transaction; a guard first in every entry point; tokens only in UI.
 

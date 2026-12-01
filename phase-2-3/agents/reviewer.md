@@ -45,7 +45,7 @@ evidence would verify it. Any BLOCKER caps the score at 7/10.
 
 | Check | How |
 |---|---|
-| Spec | `check-feature.mjs spec.json --final --intent .jairus/INTENT.md` → every `FAIL` is a finding (a plan file under `packages/*`, an unknown point, a missing guard or audit are BLOCKERs) |
+| Spec | `check-feature.mjs spec.json --final --intent .jairus/INTENT.md` → every `FAIL` is a finding (a plan file in the `@jairus/*` core, an unknown point, a missing guard or audit are BLOCKERs) |
 | Plan completeness | every change in PRD and DESIGN has an `extension_plan` row with a point, files and `read`; no row is a core edit; each gap is in `requests` |
 | Scope fit | every section vs `out_of_scope`; a match is a BLOCKER |
 | AC testability | each AC in `spec.json` can be tested; user stories in PRD name AC ids |
@@ -58,7 +58,7 @@ evidence would verify it. Any BLOCKER caps the score at 7/10.
 | # | Check | Failure |
 |---|---|---|
 | 1 | Build checks: `pnpm install --frozen-lockfile`, `pnpm gate:core` (type-check, lint incl. boundaries, builds, tests, coverage ≥ 90%) | BLOCKER |
-| 2 | **Zone check:** `git diff --stat <base>...HEAD -- packages/` is empty | BLOCKER |
+| 2 | **Zone check:** `pnpm exec jairus check` exits 0 | BLOCKER |
 | 3 | **Spec traceability:** `check-feature.mjs spec.json --built --root .` (AC markers, tests named after criteria, planned files exist) | BLOCKER |
 | 4 | Plan conformance: `git diff --name-only <base>...HEAD` vs `extension_plan` — a point touched but not listed, or a listed point or file missing (table not in the manifest `tables`, plugin missing from a plugin list, permission with no role, env var missing from `.env.example`) | BLOCKER |
 | 5 | Plugin boundaries: imports only the allow-list (`starter-contract.md` → Plugins); no vendor SDK, other plugin or `@product/*` | BLOCKER |

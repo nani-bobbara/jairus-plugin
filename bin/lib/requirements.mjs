@@ -37,11 +37,27 @@ export function parseEnvExample(text) {
   return { envFiles, sections };
 }
 
-/** Read package.json, .nvmrc and .env.example of a starter (or a product copy of it). */
-export function readRequirements(dir, fsImpl = fs) {
+/** Expands `${NAME}`, `${NAME:-default}` (unset or empty) and `${NAME-default}` (unset), as pnpm does in `.npmrc`. */
+export function expandNpmrc(value, env = process.env) {
+  return value.replace(/\$\{(\w+)(?:(:?-)([^}]*))?\}/g, (_m, name, op, fallback) => {
+    const v = env[name];
+    if (op === ':-') return v ? v : fallback;
+    if (op === '-') return v === undefined ? fallback : v;
+    return v ?? '';
+  });
+}
+
+/** Read package.json, .nvmrc, .npmrc and .env.example of a starter (or a product copy of it). The core is
+ * installed from a registry: `coreRegistry` is the `@jairus:registry` line of `.npmrc`, its environment
+ * references expanded from `processEnv`; `corePackage` and `coreVersion` are the first `@jairus/*` dependency of the
+ * root package.json (every one shares the version). */
+export function readRequirements(dir, fsImpl = fs, processEnv = process.env) {
   const read = (...p) => { try { return fsImpl.readFileSync(path.join(dir, ...p), 'utf8'); } catch { return null; } };
   const pkgText = read('package.json');
   const pkg = pkgText ? JSON.parse(pkgText) : null;
+  const registry = /^@jairus:registry\s*=\s*(\S+)/m.exec(read('.npmrc') ?? '');
+  const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
+  const core = Object.keys(deps).find((n) => n.startsWith('@jairus/')) ?? null;
   const env = read('.env.example');
   const parsed = env ? parseEnvExample(env) : { envFiles: [], sections: [] };
   return {
@@ -50,6 +66,9 @@ export function readRequirements(dir, fsImpl = fs) {
     nodeEngines: pkg?.engines?.node ?? null,
     nvmrc: read('.nvmrc')?.trim() ?? null,
     packageManager: pkg?.packageManager ?? null,
+    coreRegistry: registry ? expandNpmrc(registry[1], processEnv) || null : null,
+    corePackage: core,
+    coreVersion: core ? deps[core] : null,
     envFiles: parsed.envFiles,
     sections: parsed.sections,
   };
