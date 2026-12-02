@@ -17,7 +17,7 @@ rules are in `README.md` (security and data sections, and section 12, *Making a 
   safely can (random secrets by a shell pipe). Neither enters the chat.
 - **Never route a secret through an MCP tool result**: a tool that returns a connection string or key puts it in
   the transcript. MCP does the non-secret work (project, branch and repo ids, read-only checks).
-- **`.env*` is never committed** (only `.env.example`). A secret-scan hook blocks `git commit` and `git push`
+- **`.env*` is never committed** (only each app's `.env.example`). A secret-scan hook blocks `git commit` and `git push`
   when it finds key shapes: a safety net, not a guarantee. If a transcript is shared, rotate what Foundation
   provisioned.
 

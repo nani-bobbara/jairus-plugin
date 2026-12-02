@@ -60,7 +60,7 @@ evidence would verify it. Any BLOCKER caps the score at 7/10.
 | 1 | Build checks: `pnpm install --frozen-lockfile`, `pnpm gate:core` (type-check, lint incl. boundaries, builds, tests, coverage ≥ 90%) | BLOCKER |
 | 2 | **Zone check:** `pnpm exec jairus check` exits 0 | BLOCKER |
 | 3 | **Spec traceability:** `check-feature.mjs spec.json --built --root .` (AC markers, tests named after criteria, planned files exist) | BLOCKER |
-| 4 | Plan conformance: `git diff --name-only <base>...HEAD` vs `extension_plan` — a point touched but not listed, or a listed point or file missing (table not in the manifest `tables`, plugin missing from a plugin list, permission with no role, env var missing from `.env.example`) | BLOCKER |
+| 4 | Plan conformance: `git diff --name-only <base>...HEAD` vs `extension_plan` — a point touched but not listed, or a listed point or file missing (table not in the manifest `tables`, plugin missing from a plugin list, permission with no role, env var missing from the `.env.example` of an app that reads it) | BLOCKER |
 | 5 | Plugin boundaries: imports only the allow-list (`starter-contract.md` → Plugins); no vendor SDK, other plugin or `@product/*` | BLOCKER |
 | 6 | Tenancy: data via `withOrg` / `withUser` only; tables org-keyed with RLS enabled and forced; `pnpm db:verify-rls` exit 0 and neon MCP `ENABLE` + `FORCE` + policies for any schema change; no `neon_auth` read | BLOCKER |
 | 7 | Audit: each mutating use-case writes its audit action in its transaction; staff reads of one org/user audited | BLOCKER |

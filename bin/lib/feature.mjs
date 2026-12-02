@@ -13,7 +13,7 @@ const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
  * contribution fields of @jairus/plugin-kit (plugins/README.md → What a plugin contributes); the
  * rest are the product-zone places a feature may also touch.
  */
-export const PLUGIN_KIT_POINTS = ['permissions', 'nav', 'tables', 'migrations', 'emails', 'jobs', 'on', 'env', 'audit', 'orgActions', 'roles', 'repos', 'features', 'rateLimits', 'api', 'routes', 'schedules', 'exportData'];
+export const PLUGIN_KIT_POINTS = ['permissions', 'nav', 'tables', 'migrations', 'emails', 'jobs', 'on', 'env', 'audit', 'orgActions', 'roles', 'repos', 'features', 'rateLimits', 'api', 'routes', 'schedules', 'exportData', 'pages', 'slots'];
 export const CONTRIBUTION_POINTS = [...PLUGIN_KIT_POINTS, 'code', 'branding', 'route', 'cli'];
 const ENTRY_KINDS = ['server-action', 'route-handler', 'read'];
 

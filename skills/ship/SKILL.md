@@ -42,7 +42,7 @@ Record each step with `node ${CLAUDE_PLUGIN_ROOT}/bin/state.mjs .jairus step <F-
 2. **F3** the project in place: `bin/copy-starter.mjs --starter <path> --dest . --keep .jairus,.claude,README.md`; copy
    `templates/settings.json` to `.claude/settings.json` if absent, replacing `{{JAIRUS_PLUGIN_REPO}}` with the git URL of the
    plugin's marketplace repository (env `JAIRUS_PLUGIN_REPO`; ask when unset, never guess an owner); make sure `.gitignore` ignores `.env*` except
-   `.env.example` and not `.jairus/`. Record the pin with
+   the `.env.example` files and not `.jairus/`. Record the pin with
    `state.mjs .jairus starter --path <path> --sha <40 hex> --dirty <bool> --core @jairus/* --product <product zones>`
    (the Product row of `rules/starter-contract.md` → Zones; the core version is in the root `jairus.json` the copy wrote). The workspace's existing `.git` history
    (if any) is reported to the human, not rewritten. Commit `chore: jairus seed`. Step F3 `done`.
@@ -52,7 +52,7 @@ Record each step with `node ${CLAUDE_PLUGIN_ROOT}/bin/state.mjs .jairus step <F-
    in files the product did not write), step F4 `failed`, file it with
    `node ${CLAUDE_PLUGIN_ROOT}/bin/backlog.mjs .jairus/product-backlog.json gap "<short title>" --evidence "<command and first error>"`
    and stop: never patch the starter.
-4. **Environment deferred (DEV):** create each env file the starter's `.env.example` names as an empty gitignored copy
+4. **Environment deferred (DEV):** create each app's `.env.local` as a gitignored copy of its `apps/<app>/.env.example`
    (`cp`), and one pre-live item per env section (`bin/prelive.mjs`, `--before develop`; shape `templates/prelive.json`).
    Steps F5 and F6 `deferred`, F7 to F10 `skipped`. Never ask for a credential, a connection string or a database detail.
 5. **Gate F-VERIFY** (skeleton): `state.mjs .jairus foundation --status green --scope skeleton`, then

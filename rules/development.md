@@ -22,7 +22,7 @@ points, return an AMBIGUITY (`rules/pipeline.md`; `kind: extension-request` for 
 
 The `@jairus/*` core is installed from the registry and read only. The diff of a feature branch touches only:
 `plugins/<id>/**`, `branding/**`, route files and composition wiring in `apps/portal` / `apps/admin`,
-`apps/cli/src/plugins.ts`, `.jairus/features/<f>/spec.json` (AC coverage) and the `.env.example` names the plugin
+`apps/cli/src/plugins.ts`, `.jairus/features/<f>/spec.json` (AC coverage) and the `.env.example` names (each app that reads them) the plugin
 declares. A patched, overridden or copied core package, or a core version changed outside an upgrade card, fails the
 zone check (`pnpm exec jairus check`). Never bypass a lint rule with a disable comment and
 never weaken a test.

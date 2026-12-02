@@ -113,7 +113,7 @@ has a Git connection.
 Preconditions, all checked **before** the gate is presented (any miss → the gate shows ❌ and cannot
 be approved): working tree clean · `pnpm install --frozen-lockfile` and `pnpm gate:core` green · zone
 check clean · the secret scan finds nothing in the commits to be pushed (`scripts/secret-scan.mjs`)
-· no tracked `.env*` other than `.env.example` · `gh auth status` ok · `node ${CLAUDE_PLUGIN_ROOT}/bin/prelive.mjs .jairus/prelive.json check --before qa` clear (an open item is
+· no tracked `.env*` other than the apps' `.env.example` · `gh auth status` ok · `node ${CLAUDE_PLUGIN_ROOT}/bin/prelive.mjs .jairus/prelive.json check --before qa` clear (an open item is
 cleared or acknowledged by the human first).
 
 - **P-initial:** `gh repo view <owner>/<name>` must fail (the name is free). On approval:

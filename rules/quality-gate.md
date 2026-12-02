@@ -148,7 +148,7 @@ until verified; same for design review dimension 3.
 - [ ] Every ADR decision is reflected; entry points match spec.json (path, kind, guard, audit); the implementation follows the flows and component hierarchy of DESIGN.md
 - [ ] Tokens only — `grep -rn "#[0-9a-fA-F]\{3,6\}" apps plugins` finds nothing relevant (a hardcoded colour is a quality finding, not a BLOCKER)
 - [ ] [BLOCKER] An entry point deviating from its approved spec.json guard or audit
-- [ ] [BLOCKER] **Extension plan:** the diff touches a contribution point not in spec.json `extension_plan`, omits a listed one or one of its files (a table missing from the manifest `tables`, a plugin missing from a plugin list, a permission with no role seed, an env var missing from `.env.example`), or touches the `@jairus/*` core; the starter's own checks (`definePlugin`, `db:setup`/`verify-rls`, `pnpm gate:core`) decide whether the code meets its conventions
+- [ ] [BLOCKER] **Extension plan:** the diff touches a contribution point not in spec.json `extension_plan`, omits a listed one or one of its files (a table missing from the manifest `tables`, a plugin missing from a plugin list, a permission with no role seed, an env var missing from the `.env.example` of an app that reads it), or touches the `@jairus/*` core; the starter's own checks (`definePlugin`, `db:setup`/`verify-rls`, `pnpm gate:core`) decide whether the code meets its conventions
 
 ### 4 · Test coverage
 - [ ] Every use-case and domain function has a unit test (fake ports); every action/route has happy + no-session + forbidden + invalid-input tests; every interactive component has a component test

@@ -1,7 +1,7 @@
 ---
 schema_version: "3.0"                # do not change — the plugin reads this
 project_name: ""                     # kebab-case, at most 32 characters; becomes the project folder and repo name
-display_name: ""                     # the product name shown in the UI
+display_name: ""                     # the product (app) name its users see; the branding card writes it to brand.name
 one_liner: ""                        # at most 120 characters: what it does and for whom
 status: draft                        # seed lifecycle only: draft | bootstrapped (set by /jairus:init at Gate F1)
 mode: dev                            # dev | qa — the workflow mode chosen at init (rules/modes.md)

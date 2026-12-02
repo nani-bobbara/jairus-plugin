@@ -19,7 +19,8 @@ form: it runs the `bootstrap` and `environment` cards and names the cards that n
 version (dispatching `extend`, `design`, `develop`, `review` and `deploy` for each card type) is drafted in
 `phase-2-3/drafts/ship/SKILL.md`.
 
-Cards the Phase 2 commands will run: `branding` (the product's identity applied to the starter's `branding/`, then reinstall and
+Cards the Phase 2 commands will run: `branding` (the product's identity applied to the starter's `branding/`: `display_name` as
+`brand.name`, the one-liner as the description, and the logo, icon and palette chosen with the human; then reinstall and
 the core gate), every feature and config card, and `upgrade-<ref>` (replace the core zones only, reinstall, run the core
 gate and every plugin's tests, then review). `board --import` (graduating a DEV backlog to a GitHub Project) is parked with
 the QA flow in Phase 3.

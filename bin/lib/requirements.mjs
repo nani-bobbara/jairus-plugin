@@ -1,6 +1,6 @@
 // What a starter requires, read from the starter itself at run time (rules/starter-contract.md → What the
 // plugin reads): runtime and package manager from package.json and .nvmrc, the environment variables from
-// .env.example. Nothing about a starter is hardcoded here, and no value of any variable is ever read into a
+// each app's apps/<app>/.env.example (or a single root .env.example in an older starter). Nothing about a starter is hardcoded here, and no value of any variable is ever read into a
 // result: status is presence by name only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,7 +47,31 @@ export function expandNpmrc(value, env = process.env) {
   });
 }
 
-/** Read package.json, .nvmrc, .npmrc and .env.example of a starter (or a product copy of it). The core is
+/** The env examples of a starter: each app's `apps/<app>/.env.example`, whose env file is the `.env.local` beside
+ *  it and whose sections default to the app as consumer; a root `.env.example` (an older starter) names its own
+ *  env files in its header. */
+export function readEnvExamples(dir, fsImpl = fs) {
+  const read = (rel) => { try { return fsImpl.readFileSync(path.join(dir, ...rel.split('/')), 'utf8'); } catch { return null; } };
+  let apps = [];
+  try { apps = fsImpl.readdirSync(path.join(dir, 'apps')).map(String).sort(); } catch { /* no apps folder */ }
+  const examples = [];
+  const root = read('.env.example');
+  if (root !== null) {
+    const parsed = parseEnvExample(root);
+    examples.push({ path: '.env.example', app: null, envFiles: parsed.envFiles, sections: parsed.sections });
+  }
+  for (const app of apps) {
+    const rel = `apps/${app}/.env.example`;
+    const text = read(rel);
+    if (text === null) continue;
+    const parsed = parseEnvExample(text);
+    const sections = parsed.sections.map((sec) => ({ ...sec, consumers: sec.consumers || app, vars: sec.vars.map((v) => ({ ...v, consumers: v.consumers || app })) }));
+    examples.push({ path: rel, app, envFiles: [`apps/${app}/.env.local`], sections });
+  }
+  return examples;
+}
+
+/** Read package.json, .nvmrc, .npmrc and the env examples of a starter (or a product copy of it). The core is
  * installed from a registry: `coreRegistry` is the `@jairus:registry` line of `.npmrc`, its environment
  * references expanded from `processEnv`; `corePackage` and `coreVersion` are the first `@jairus/*` dependency of the
  * root package.json (every one shares the version). */
@@ -58,8 +82,7 @@ export function readRequirements(dir, fsImpl = fs, processEnv = process.env) {
   const registry = /^@jairus:registry\s*=\s*(\S+)/m.exec(read('.npmrc') ?? '');
   const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
   const core = Object.keys(deps).find((n) => n.startsWith('@jairus/')) ?? null;
-  const env = read('.env.example');
-  const parsed = env ? parseEnvExample(env) : { envFiles: [], sections: [] };
+  const examples = readEnvExamples(dir, fsImpl);
   return {
     dir,
     name: pkg?.name ?? null,
@@ -69,8 +92,9 @@ export function readRequirements(dir, fsImpl = fs, processEnv = process.env) {
     coreRegistry: registry ? expandNpmrc(registry[1], processEnv) || null : null,
     corePackage: core,
     coreVersion: core ? deps[core] : null,
-    envFiles: parsed.envFiles,
-    sections: parsed.sections,
+    examples: examples.map((e) => e.path),
+    envFiles: [...new Set(examples.flatMap((e) => e.envFiles))],
+    sections: examples.flatMap((e) => e.sections.map((sec) => ({ ...sec, example: e.path, app: e.app, envFiles: e.envFiles }))),
   };
 }
 
@@ -80,7 +104,9 @@ export function minVersion(range) {
   return m ? [Number(m[1]), Number(m[2] ?? 0)] : null;
 }
 
-/** Which variables are set, by name only. Env files are read for `KEY=value` lines; values are discarded. */
+/** Which variables are set, by name only: each counts only in the env files of its own example (an app's variable
+ *  in that app's `.env.local`). Env files are read for `KEY=value` lines; values are discarded. A missing variable
+ *  from an app's example is named `<app>:<NAME>`. */
 export function envStatus(dir, req, fsImpl = fs) {
   const setIn = new Map();
   const files = {};
@@ -94,6 +120,11 @@ export function envStatus(dir, req, fsImpl = fs) {
       if (m && m[2].trim() !== '') setIn.set(m[1], [...(setIn.get(m[1]) ?? []), rel]);
     }
   }
-  const variables = req.sections.flatMap((s) => s.vars.map((v) => ({ section: s.name, ...v, setIn: setIn.get(v.name) ?? [] })));
-  return { files, variables, missing: variables.filter((v) => v.setIn.length === 0).map((v) => v.name) };
+  const variables = req.sections.flatMap((s) => s.vars.map((v) => ({
+    section: s.name,
+    app: s.app ?? null,
+    ...v,
+    setIn: (setIn.get(v.name) ?? []).filter((f) => (s.envFiles ?? req.envFiles).includes(f)),
+  })));
+  return { files, variables, missing: variables.filter((v) => v.setIn.length === 0).map((v) => (v.app ? `${v.app}:${v.name}` : v.name)) };
 }

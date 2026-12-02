@@ -62,7 +62,7 @@ name; `<plan-read>` = each doc named in the `read` column of `.jairus/features/<
 | develop | developer | `AGENTS.md`, `README.md` (section 12), `.jairus/features/<f>/spec.json`, `.jairus/features/<f>/DESIGN.md`, `<plan-read>`, `<touched-dir>/README.md` (optional) |
 | review | reviewer | `AGENTS.md`, `README.md` (section 12), `.jairus/features/<f>/spec.json`, `<plan-read>`, `<touched-dir>/README.md` (their `[review]` rules are the checklist) |
 | review | developer | `AGENTS.md`, `README.md` (section 12), `.jairus/features/<f>/spec.json`, `.jairus/features/<f>/DESIGN.md`, `<touched-dir>/README.md` (optional) |
-| deploy | deployer | `README.md`, `.env.example`, `.github/workflows/ci.yml`, `.github/workflows/db.yml` |
+| deploy | deployer | `README.md`, `apps/portal/.env.example`, `apps/admin/.env.example`, `.github/workflows/ci.yml`, `.github/workflows/db.yml` |
 | extend | extender | `AGENTS.md`, `plugins/README.md`, the `@jairus/plugin-kit` README, `apps/cli/README.md`, `branding/README.md` |
 | board | planner | — (it works from `INTENT.md` and the backlog) |
 

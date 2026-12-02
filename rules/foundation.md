@@ -90,7 +90,8 @@ settings deny Read/Edit on `**/.env*`). Three routes, in this order:
    `starter-requirements.mjs . --status`. A name the human defers becomes a pre-live item
    (`bin/prelive.mjs`), not a blocker for the work that does not need it.
 
-Which env files exist and which variables each takes come from the starter's `.env.example` header and tags,
+Which env files exist and which variables each takes come from the starter's env examples (each app's
+`apps/<app>/.env.example`, whose env file is the `.env.local` beside it), with their sections and comments,
 never from this plugin. Tool output may still land in the session transcript: rotate any credential that was
 ever shown if the transcript is shared.
 
@@ -141,7 +142,7 @@ of the same name.
    workspace `git init -b main`, `git remote add origin <url>`, `git fetch origin <starter.ref>`
    (retry briefly: template generation is asynchronous) and `git checkout -B main origin/<starter.ref>`.
 2. Copy `${CLAUDE_PLUGIN_ROOT}/templates/settings.json` to `.claude/settings.json` (skip if it exists),
-   and in QA `${CLAUDE_PLUGIN_ROOT}/templates/mcp.json` to `.mcp.json`. Ensure `.gitignore` ignores `.env*` (except `.env.example`) and does
+   and in QA `${CLAUDE_PLUGIN_ROOT}/templates/mcp.json` to `.mcp.json`. Ensure `.gitignore` ignores `.env*` (except the `.env.example` files) and does
    **not** ignore `.jairus/` (it is versioned).
 3. Record `starter.{source, path|repo, ref, sha, dirty}` (`rules/transitions.md`).
 4. **Seed commit** `chore: jairus seed` of `.jairus/`, `.claude/settings.json`, `.mcp.json` (QA) and the
@@ -171,8 +172,8 @@ Secrets route 3. If the human has no Neon access yet, record a pre-live item
 ### F6 — Environment with the human 🙋
 DEV: steps 1 and 3 run at the end of the `bootstrap` card (empty files, checklist, pre-live items); steps 2 and 4
 run only in the `environment` card.
-1. Create each env file named by the starter's `.env.example` header as an empty gitignored copy of it
-   (`cp`; skip if present). Confirm `.gitignore` covers them.
+1. Create each app's env file as a gitignored copy of its `apps/<app>/.env.example` (`cp` to the
+   `.env.local` beside it; skip if present): the blanks to fill, the local defaults already set. Confirm `.gitignore` covers them.
 2. Fill what the plugin may: generatable variables and non-secret ids (Secrets routes 1 and 2).
 3. Show the human the remaining names grouped by file, with the starter's own comment for each; the human fills
    them and says done. Re-run `starter-requirements.mjs . --status`; each name still empty is either deferred
@@ -194,8 +195,8 @@ reported blocked. Live objects wait for a feature's Gate 5.
 Create two Vercel projects, `<name>-portal` and `<name>-admin`, **without a Git connection**
 (vercel MCP): nothing may deploy
 on push or merge. If a project is Git-connected, disconnect it and confirm via MCP. Pick a stable `preview_alias` per
-app (`<project>-preview.vercel.app`), record `project.vercel`, set each app's env per `.env.example`
-tags (the portal never holds `DATABASE_URL_ADMIN`; Production → Neon `main`, Preview → Neon
+app (`<project>-preview.vercel.app`), record `project.vercel`, set each app's env per its `apps/<app>/.env.example`
+ (the portal never holds `DATABASE_URL_ADMIN`; Production → Neon `main`, Preview → Neon
 `preview`), and turn on deployment protection for Preview deployments.
 
 ### F9 — CI (QA)

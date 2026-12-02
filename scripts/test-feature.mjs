@@ -35,7 +35,7 @@ const has = (errs, needle) => errs.some((e) => e.includes(needle));
 
 test('a complete spec passes; the points are the starter\'s contribution kinds plus four product-zone places', () => {
   assert.deepEqual(checkFeatureSpec(GOOD), []);
-  assert.deepEqual(PLUGIN_KIT_POINTS, ['permissions', 'nav', 'tables', 'migrations', 'emails', 'jobs', 'on', 'env', 'audit', 'orgActions', 'roles', 'repos', 'features', 'rateLimits', 'api', 'routes', 'schedules', 'exportData']);
+  assert.deepEqual(PLUGIN_KIT_POINTS, ['permissions', 'nav', 'tables', 'migrations', 'emails', 'jobs', 'on', 'env', 'audit', 'orgActions', 'roles', 'repos', 'features', 'rateLimits', 'api', 'routes', 'schedules', 'exportData', 'pages', 'slots']);
   assert.deepEqual(CONTRIBUTION_POINTS.slice(PLUGIN_KIT_POINTS.length), ['code', 'branding', 'route', 'cli']);
 });
 

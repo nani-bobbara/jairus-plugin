@@ -12,14 +12,14 @@ and flow lists, quoted or plain scalars, `#` comments) followed by prose section
 ```yaml
 schema_version: "3.0"
 project_name: ""           # kebab-case, ≤ 32 chars
-display_name: ""
+display_name: ""         # the product (app) name its users see → brand.name
 one_liner: ""              # ≤ 120 chars
 status: draft              # draft | bootstrapped — seed lifecycle only
 mode: dev                  # dev | qa — the workflow mode (rules/modes.md)
 backend: neon              # fixed
 features:
   - name: ""               # kebab-case card id; branch and docs folder name
-    display_name: ""
+    display_name: ""         # the product (app) name its users see → brand.name
     description: ""        # 1–2 sentences — required before /jairus:design
     out_of_scope: []       # ≥ 1 explicit exclusion — required before /jairus:design
     type: feature          # feature | config
@@ -52,6 +52,11 @@ is read only for the seed (feature list, scope contract, `depends_on` graph).
 
 ## Field rules
 
+- `display_name` is the product's name, asked first at init. The `branding` card writes it to
+  `brand.name` in the starter's `branding/src/brand.ts`, the only place a product names itself: page
+  titles, the app shells, emails and the auth and billing services read it from there. No card writes
+  the name, logo, icon, support address or legal links into app or plugin code (the starter's
+  `branding.test.ts` fails when one does).
 - `description` and `out_of_scope` empty or missing = `/jairus:design` blocked (no scope anchor means
   non-deterministic output). `depends_on` must name existing features and form a DAG; the unlock rule
   is in `rules/transitions.md`.
