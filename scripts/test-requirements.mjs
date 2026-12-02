@@ -66,6 +66,30 @@ test('status is presence by name and never carries a value', () => {
   assert.equal(spawnSync(process.execPath, [path.join(root, 'bin', 'starter-requirements.mjs'), os.tmpdir()], { encoding: 'utf8' }).status, 1);
 });
 
+test('per-app env examples: the variables of each app go in its own .env.local, and count only there', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'jairus-req-apps-'));
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 's' }));
+  const app = (name, text) => {
+    fs.mkdirSync(path.join(d, 'apps', name), { recursive: true });
+    fs.writeFileSync(path.join(d, 'apps', name, '.env.example'), text);
+  };
+  app('portal', `# Copy this file to apps/portal/.env.local\n# ── Database (Neon) ────────\nDATABASE_URL=\nAUTH_APP=portal\n`);
+  app('admin', `# Copy this file to apps/admin/.env.local\n# ── Database (Neon) ────────\nDATABASE_URL=\nDATABASE_URL_ADMIN=\n`);
+  fs.mkdirSync(path.join(d, 'apps', 'web-no-env'), { recursive: true });
+  const r = readRequirements(d);
+  assert.deepEqual(r.examples, ['apps/admin/.env.example', 'apps/portal/.env.example']);
+  assert.deepEqual(r.envFiles, ['apps/admin/.env.local', 'apps/portal/.env.local']);
+  assert.deepEqual(r.sections.map((s) => [s.app, s.consumers]), [['admin', 'admin'], ['portal', 'portal']]);
+  fs.writeFileSync(path.join(d, 'apps', 'portal', '.env.local'), 'DATABASE_URL=postgres://u:hunter2@h/db\nDATABASE_URL_ADMIN=postgres://x\n');
+  const st = envStatus(d, r);
+  assert.deepEqual(st.missing, ['admin:DATABASE_URL', 'admin:DATABASE_URL_ADMIN', 'portal:AUTH_APP']);
+  assert.ok(!JSON.stringify(st).includes('hunter2'));
+  const cli = spawnSync(process.execPath, [path.join(root, 'bin', 'starter-requirements.mjs'), d, '--status'], { encoding: 'utf8' });
+  assert.equal(cli.status, 0);
+  assert.match(cli.stdout, /SECTION Database \(Neon\)  \[portal\] — apps\/portal\/\.env\.example\n  DATABASE_URL SET/);
+  assert.match(cli.stdout, /SECTION Database \(Neon\)  \[admin\] — apps\/admin\/\.env\.example\n  DATABASE_URL EMPTY/);
+});
+
 test('prelive: add, acknowledge, and what blocks each point', () => {
   const doc = { schema: 1, items: [] };
   const a = add(doc, { what: 'DATABASE_URL (Neon)', kind: 'env', before: 'develop' });

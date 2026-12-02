@@ -29,7 +29,7 @@ plugin, "the `@jairus/plugin-kit` README" means that file.
 | Is it a starter, and which commit | root `package.json` `name` = `jairus-starter`; `starter.sha` in `.jairus/jairus.json` | `copy-starter`, `init` |
 | Runtime and package manager | root `package.json` `engines` and `packageManager`, `.nvmrc` | `doctor`, the bootstrap card (F4) |
 | The core and its registry | `.npmrc` (the registry line for the `@jairus` scope) and the pinned `@jairus/*` version in `package.json` | `doctor`, `copy-starter` |
-| Environment variables | `.env.example` (names, grouped by section and consumer) and the env matrix in the `@jairus/config` README | the bootstrap and environment cards |
+| Environment variables | each app's `apps/<app>/.env.example` (names, grouped by section; the app's tests keep it equal to what the app reads) and the env matrix in the `@jairus/config` README | the bootstrap and environment cards |
 | What is still missing | the starter CLI refuses with exit 2 before touching anything and names the missing groups (`apps/cli/README.md`) | the environment card |
 | Where a change goes, zones, rules | `README.md` section 12 (the tables *Where a change goes* and *Zone*), each folder README, rules tagged `[lint]` `[type]` `[test]` `[review]` | designer, developer, reviewer |
 | Plugin authoring | `plugins/README.md`, the `@jairus/plugin-kit` README | designer, developer, extender |
@@ -80,6 +80,6 @@ rules are enforced by `pnpm gate:core`.
 
 Portal and admin screens are skeletons; page and slot contributions do not exist; there is no `businessTable()`
 helper (plugins write the standard table by hand); no deploy workflow; no machine-readable requirements
-manifest (the plugin parses `.env.example`); no command that derives local connection strings from the Neon API
+manifest (the plugin parses the apps' `.env.example` files); no command that derives local connection strings from the Neon API
 key; the hosted registry for releases is not chosen, so a product installs the core from the local development
 registry until it is.

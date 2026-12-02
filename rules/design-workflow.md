@@ -40,7 +40,7 @@ Schema and an example: `templates/feature/spec.json`; rules: `bin/lib/feature.mj
 - **`extension_plan`** — `plugin` (new → scaffolded by `extend` before `develop`; existing), `rows`
   (`change` · `point` · `files` · `read`) and `requests`. `point` is a contribution kind of
   `@jairus/plugin-kit` (`permissions nav tables migrations emails jobs on env audit orgActions roles
-  repos features`) or `code` (domain and use-case code), `branding`, `route` (route files), `cli`;
+  repos features rateLimits api routes schedules exportData pages slots`) or `code` (domain and use-case code), `branding`, `route` (route files), `cli`;
   mechanics and files per point: the starter's `plugins/README.md` and the `@jairus/plugin-kit` README. `read` names the starter README
   consulted. A need no point can meet is an **extension request** (`rules/pipeline.md`): listed in
   `requests`, becomes a `starter-gap` card, never worked around. A config card (no plugin) uses only
@@ -69,6 +69,16 @@ Visual source of truth: the palette and tokens `@jairus/ui` provides, selected i
 hex/rgb, arbitrary Tailwind values, colours outside the tokens, hardcoded brand strings.
 **Required:** token classes, `@jairus/ui` components (a missing primitive is an extension request),
 WCAG AA contrast (4.5:1 normal, 3:1 large), mobile-native layouts.
+
+**The UI contract** (the `@jairus/tooling` README, *The UI contract*; enforced by the starter's lint
+and `jairus check`): the product owns its layouts, screens, navigation and flow, and the design is
+free there. It is composed only from `@jairus/ui` components and its icon set (`lucide-react`),
+customised through tokens, `variant` and `size`, slots, composition and layout-only `className` on a
+component's outer element. **Prohibited:** another component, primitive or icon library; a class or
+selector reaching inside a component (`[&_…]`, `[&>…]`, `*:`, `data-slot`); a copied component; an
+inline `style`, a one-off class value (`p-[13px]`, `w-[var(--x)]`) or CSS of the product's own: every
+look derives from `@jairus/ui` and the global theme's scale and tokens. A look the variants cannot
+give is an extension request, not a design decision.
 
 ## Open questions
 

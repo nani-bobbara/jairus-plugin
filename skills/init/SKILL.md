@@ -70,23 +70,26 @@ write it into the draft before asking the next, so a dropped session resumes fro
 
 Order of questions:
 
-1. **The product in a sentence** (free text via Other; offer two or three phrasings of "$ARGUMENTS" if given) →
-   `one_liner` (≤ 120 chars: what, for whom). Then derive and offer `project_name` (kebab-case, ≤ 32 chars) and
-   `display_name` as options to accept or change, one question each.
-2. **Who it is for** (the persona) — options: the two or three most likely personas for that product, plus Other.
-3. **The problem it solves** — options drawn from the persona and one-liner, plus Other.
-4. **Features, one at a time** (3–6 slices). For each: *name* (options: suggestions from the product, plus Other);
+1. **The product's name** (its app name, as its users will see it: page titles, the app shells, emails,
+   sign-in and billing) → `display_name`. Options: names taken from "$ARGUMENTS" if it gives one, plus Other;
+   never invent a brand the human did not mention without saying it is a suggestion. Then derive and offer
+   `project_name` (kebab-case, ≤ 32 chars, from the name) to accept or change.
+2. **The product in a sentence** (free text via Other; offer two or three phrasings of "$ARGUMENTS" if given) →
+   `one_liner` (≤ 120 chars: what, for whom).
+3. **Who it is for** (the persona) — options: the two or three most likely personas for that product, plus Other.
+4. **The problem it solves** — options drawn from the persona and one-liner, plus Other.
+5. **Features, one at a time** (3–6 slices). For each: *name* (options: suggestions from the product, plus Other);
    *what it does and why it matters, in 1–2 sentences* (options: a drafted sentence to accept, plus Other);
    *plan tier* (free / basic / pro / all); *depends on* (options: the features already added, or none);
    *explicitly out of scope* (options: two likely exclusions, none, plus Other). After each, ask "Add another feature?"
    (options: add another / that is all). Group slices into business domains: each `feature` names its **plugin** id
    (a domain such as `example`, shared by its slices; never a core namespace — `rules/intent-schema.md`); propose the id
    as an option. The name `bootstrap` is reserved: board adds that card itself.
-5. **Monetization** — options: free only · free plus paid tiers · one-time purchase · usage-based. A monetized product
+6. **Monetization** — options: free only · free plus paid tiers · one-time purchase · usage-based. A monetized product
    gets a `config` card (e.g. `plans`) for its plan catalog; there are no bootstrap, auth or billing features — the
    starter provides them.
-6. **Key data entities** — options: the entities implied by the features, plus Other.
-7. **Which feature to build first** — options: the features that have no dependencies.
+7. **Key data entities** — options: the entities implied by the features, plus Other.
+8. **Which feature to build first** — options: the features that have no dependencies.
 
 A blank `description` or empty `out_of_scope` blocks design (Phase 2), so never move on from a feature without both.
 Fill the frontmatter and the prose sections. **Do not ask about databases, accounts, credentials or hosting:**

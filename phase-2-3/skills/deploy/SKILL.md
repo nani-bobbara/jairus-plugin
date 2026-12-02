@@ -29,7 +29,7 @@ At least one card in **Review Passed** (QA also **Deploy**), merged into the bas
 ## DEV — publish (Gate P, initial)
 1. **Preconditions** ([gates.md → Gate P](${CLAUDE_PLUGIN_ROOT}/rules/gates.md#gate-p--publish-procedure)): clean tree,
    `pnpm install --frozen-lockfile` and `pnpm gate:core` green, zone check clean, the secret scan finds nothing in the
-   commits to push (`scripts/secret-scan.mjs`), no tracked `.env*` besides `.env.example`, `gh auth status` ok, and
+   commits to push (`scripts/secret-scan.mjs`), no tracked `.env*` besides the apps' `.env.example`, `gh auth status` ok, and
    `gh repo view <owner>/<name>` fails (the name is free). Ask once for `<owner>` (default `gh api user --jq .login`;
    `<name>` is `project.name`).
 2. Present **Gate P (initial)**: the repo to create (private), the commit count and last subjects (`git log --oneline`),
