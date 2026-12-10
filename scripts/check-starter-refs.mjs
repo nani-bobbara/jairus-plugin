@@ -11,7 +11,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { PLUGIN_KIT_POINTS } from '../bin/lib/feature.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -85,18 +84,6 @@ for (const tok of new Set(ignored)) console.log(`NOTE gitignored in starter (not
 for (const tok of new Set(uncommitted)) console.log(`NOTE uncommitted in starter: ${tok}`)
 for (const tok of new Set(deleted)) console.log(`NOTE deleted in starter working tree (still at HEAD): ${tok}`)
 
-// The Extension plan vocabulary (bin/lib/feature.mjs) must be the starter's own contribution kinds: each point is a
-// row of plugins/README.md → What a plugin contributes (nav.portal and nav.admin count as `nav`) or a named definePlugin field.
-const pluginsReadme = path.join(starter, 'plugins', 'README.md')
-if (fs.existsSync(pluginsReadme)) {
-  const text = fs.readFileSync(pluginsReadme, 'utf8')
-  const kinds = new Set([...text.matchAll(/^\| `([A-Za-z.]+)` \|/gm)].map((m) => m[1].split('.')[0]))
-  for (const p of PLUGIN_KIT_POINTS) {
-    if (!kinds.has(p) && !text.includes('`' + p + '`')) fails.push(['bin/lib/feature.mjs', `contribution point "${p}" is not in the starter's plugins/README.md`])
-  }
-  for (const k of kinds) if (!PLUGIN_KIT_POINTS.includes(k)) console.log(`NOTE the starter contributes "${k}", which the Extension plan vocabulary does not list`)
-  console.log(`NOTE contribution points checked against ${shown}/plugins/README.md (${PLUGIN_KIT_POINTS.length} points)`)
-}
 for (const [rel, tok] of fails) console.log(`FAIL ${rel} ${tok}`)
 const distinct = new Set(targets.map(([, t]) => t)).size
 const tail = `(${distinct} distinct, ${ignored.length} gitignored, ${new Set(uncommitted).size} uncommitted) against ${shown}@HEAD+working tree`

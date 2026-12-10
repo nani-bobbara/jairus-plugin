@@ -3,8 +3,15 @@
 The **starter carries all guidelines and the whole tech stack**: layers, conventions, security model, vendors,
 UI, data, CI. The plugin is a control plane over it and **copies none of that**. This file lists only what the
 plugin *reads from* or *calls on* the starter, so a change there is a one-line fix here. Everything else is
-answered by the product's own docs, which win at runtime: `AGENTS.md`, `README.md` (section 12, *Making a change*), and
-the README of every folder you touch (their *Where things go*, *Boundaries*, *Rules* and *How to extend*).
+answered by the product's own docs, which win at runtime: `AGENTS.md`, `README.md` (section 12, *Making a change*,
+with *Core or product*), and the README of every folder you touch (their *Where things go*, *Boundaries*, *Rules*,
+*How to extend* and *Deferred*).
+
+Before any card builds a feature, it applies the starter's *Core or product* test: a capability every product
+wants is the core's (use it; if it is missing, the card is blocked on an extension request to jairus-packages,
+never a local copy), and the product's own domain is always a plugin under `plugins/<id>`. A folder's *Deferred*
+table lists what is not built yet: a card that depends on a deferred row says so, and is blocked until the row
+closes.
 
 `node scripts/check-starter-refs.mjs` verifies the paths named here against a starter checkout.
 
@@ -31,9 +38,6 @@ plugin, "the `@jairus/plugin-kit` README" means that file.
 | The core and its registry | `.npmrc` (the registry line for the `@jairus` scope) and the pinned `@jairus/*` version in `package.json` | `doctor`, `copy-starter` |
 | Environment variables | each app's `apps/<app>/.env.example` (names, grouped by section; the app's tests keep it equal to what the app reads) and the env matrix in the `@jairus/config` README | the bootstrap and environment cards |
 | What is still missing | the starter CLI refuses with exit 2 before touching anything and names the missing groups (`apps/cli/README.md`) | the environment card |
-| Where a change goes, zones, rules | `README.md` section 12 (the tables *Where a change goes* and *Zone*), each folder README, rules tagged `[lint]` `[type]` `[test]` `[review]` | designer, developer, reviewer |
-| Plugin authoring | `plugins/README.md`, the `@jairus/plugin-kit` README | designer, developer, extender |
-| Product configuration | `branding/README.md` | designer, developer |
 
 ## What the plugin calls
 
@@ -48,13 +52,7 @@ pnpm auth:setup --yes · pnpm env:setup --yes
 ```
 
 CI shipped by the starter: `ci.yml` (required check `validate`), `db.yml`, `security.yml`. It ships **no
-deploy workflow**: QA release (`rules/gates.md` Gates 7–8, F10) is blocked until it does.
-
-## What the plugin edits when it scaffolds or enables a plugin
-
-`plugins/<id>/` (a new package), `branding/src/features.ts`, the one plugin list `plugins/index.ts`
-(`@product/plugins`, read by every app), and `"@product/plugin-<id>": "workspace:*"` in `plugins/package.json`.
-The contribution kinds of `definePlugin` are the Extension plan vocabulary (`bin/lib/feature.mjs`).
+deploy workflow**: QA's first release (F10) is blocked until it does.
 
 ## Zones and the closed core
 
@@ -66,15 +64,8 @@ The contribution kinds of `definePlugin` are the Extension plan vocabulary (`bin
 The zone check is `pnpm exec jairus check` (`rules/gates.md` → Build checks): it refuses a patched `@jairus/*`
 package, a local package named `@jairus/*`, an override or path that redirects one, a redefined design token, and
 `@jairus/*` dependencies on more than one version or on a version other than `jairus.json`'s. Any failure is a
-`[BLOCKER]`. A need the core cannot express is never worked around: it is an **extension request**, recorded as a
-`starter-gap` card (`rules/pipeline.md`).
-
-## How the starter's rules become review criteria
-
-Every starter README tags each rule with how it is enforced. The reviewer treats the rules tagged
-**`[review]`** (and any `[test]` the build does not run) in the READMEs of the folders a diff touches as its
-checklist, in addition to the plugin's own checks (`rules/quality-gate.md`). `[lint]`, `[type]` and `[test]`
-rules are enforced by `pnpm gate:core`.
+`[BLOCKER]`. A need the core cannot express is never worked around: it is recorded as a `starter-gap` card
+(`rules/pipeline.md` → Unplanned Work Protocol).
 
 ## Known starter limits the plugin states instead of hiding
 

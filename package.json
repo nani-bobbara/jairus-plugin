@@ -1,0 +1,23 @@
+{
+  "name": "jairus",
+  "version": "0.8.0",
+  "description": "Set jairus up in any AI coding tool (Claude Code, GitHub Copilot, OpenAI Codex, Cursor, Google Antigravity): npx jairus@latest init.",
+  "keywords": ["jairus", "ai-agent", "agent-skills", "claude-code", "copilot", "codex", "antigravity", "cursor", "mcp", "saas", "nextjs", "neon"],
+  "license": "UNLICENSED",
+  "bin": {
+    "jairus": "bin/jairus.mjs"
+  },
+  "files": [
+    ".claude-plugin",
+    "README.md",
+    "agents",
+    "bin",
+    "rules",
+    "skills",
+    "templates",
+    "scripts/secret-scan.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

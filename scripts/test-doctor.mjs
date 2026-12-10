@@ -7,6 +7,11 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { exitCode, resolveStarter, runChecks } from '../bin/lib/doctor.mjs';
+import { mkdtempSync as isolatedTmp } from 'node:fs';
+import { tmpdir as isolatedRoot } from 'node:os';
+// keep every page and project list the tests generate off the real ~/.jairus
+process.env.JAIRUS_HOME = isolatedTmp(`${isolatedRoot()}/jairus-home-`);
+process.env.CLAUDE_CONFIG_DIR ??= isolatedTmp(`${isolatedRoot()}/jairus-claude-`); // no real Claude Code plugin record
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const by = (checks, name) => checks.find((c) => c.name === name);
@@ -50,13 +55,13 @@ test('the core registry: the pinned @jairus/* version must be available from the
   fs.writeFileSync(path.join(s, '.npmrc'), '# comment\n@jairus:registry=http://127.0.0.1:4873/\n');
   const ok = runChecks({ mode: 'dev', run: (cmd, a) => { calls.push([cmd, ...a]); return { ok: true, out: cmd === 'npm' ? '1.2.0\n' : '10.10.0' }; }, env: {}, nodeVersion: 'v22.14.0', starterDir: s, scope: 'starter' });
   assert.equal(by(ok, 'core registry').level, 'pass');
-  assert.deepEqual(calls.find((c) => c[0] === 'npm'), ['npm', 'view', '@jairus/config@1.2.0', 'version', '--registry', 'http://127.0.0.1:4873/']);
+  assert.deepEqual(calls.find((c) => c[0] === 'npm'), ['npm', 'view', '@jairus/config@1.2.0', 'version', '--@jairus:registry=http://127.0.0.1:4873/', '--fetch-retries=0', '--fetch-timeout=5000'], 'the scoped flag (the .npmrc scope line would win over --registry), and no retries: a registry that is down answers at once');
   // The registry line may name an environment variable with a default, as the starter's does.
   fs.writeFileSync(path.join(s, '.npmrc'), '@jairus:registry=${JAIRUS_REGISTRY_URL:-http://127.0.0.1:4873/}\n');
   const viaRegistry = (env) => {
     const seen = [];
     runChecks({ mode: 'dev', run: (cmd, a) => { seen.push([cmd, ...a]); return { ok: true, out: '1.2.0' }; }, env, nodeVersion: 'v22.14.0', starterDir: s, scope: 'starter' });
-    return seen.find((c) => c[0] === 'npm').at(-1);
+    return seen.find((c) => c[0] === 'npm').find((x) => x.startsWith('--@jairus:registry=')).replace('--@jairus:registry=', '');
   };
   assert.equal(viaRegistry({}), 'http://127.0.0.1:4873/', 'unset: the default');
   assert.equal(viaRegistry({ JAIRUS_REGISTRY_URL: '' }), 'http://127.0.0.1:4873/', 'empty: the default');
@@ -115,11 +120,26 @@ test('starter resolution: env var wins, a sibling folder is found, a wrong folde
 
 test('plugin integrity is verified against the real repo', () => {
   const checks = runChecks({ mode: 'dev', run: okRun(), env: {}, nodeVersion: 'v22.14.0', pluginRoot: root, from: os.tmpdir() });
-  for (const n of ['plugin manifest', 'command-skills', 'bin tools', 'hooks']) assert.equal(by(checks, n)?.level, 'pass', `${n}: ${by(checks, n)?.detail}`);
+  for (const n of ['plugin manifest', 'command-skills', 'bin tools', 'secret scan']) assert.equal(by(checks, n)?.level, 'pass', `${n}: ${by(checks, n)?.detail}`);
   const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'jairus-empty-'));
   const broken = runChecks({ mode: 'dev', run: okRun(), env: {}, nodeVersion: 'v22.14.0', pluginRoot: empty, from: os.tmpdir() });
   assert.equal(by(broken, 'plugin manifest').level, 'fail');
   assert.equal(by(broken, 'command-skills').level, 'fail');
+  assert.equal(by(broken, 'secret scan').level, 'fail');
+  assert.match(by(broken, 'plugin manifest').fix, /npx jairus@latest update/);
+});
+
+test('inside a product, a clone without the secret-scan git hooks is a warning with the command that installs them', () => {
+  const product = fs.mkdtempSync(path.join(os.tmpdir(), 'jairus-product-'));
+  fs.mkdirSync(path.join(product, '.jairus'));
+  fs.writeFileSync(path.join(product, '.jairus', 'jairus.json'), '{}');
+  fs.writeFileSync(path.join(product, 'package.json'), '{"name":"jairus-desk"}');
+  assert.equal(spawnSync('git', ['init', '-q'], { cwd: product }).status, 0);
+  const check = () => by(runChecks({ mode: 'dev', run: okRun(), env: {}, nodeVersion: 'v22.14.0', pluginRoot: root, from: product, scope: 'plugin' }), 'git hooks');
+  assert.equal(check().level, 'warn');
+  assert.match(check().fix, /bin\/git-hooks\.mjs$/);
+  assert.equal(spawnSync(process.execPath, [path.join(root, 'bin', 'git-hooks.mjs'), '--dir', product]).status, 0);
+  assert.equal(check().level, 'pass');
 });
 
 test('CLI: doctor prints lines and a fix for each failure', () => {
@@ -128,9 +148,14 @@ test('CLI: doctor prints lines and a fix for each failure', () => {
   assert.ok([0, 1].includes(r.status));
   assert.match(r.stdout, /^(PASS|WARN|FAIL) node — /m);
   assert.match(r.stdout, /^(PASS|FAIL) starter runtime — /m);
-  assert.equal(spawnSync(process.execPath, [path.join(root, 'bin', 'doctor.mjs')], { encoding: 'utf8' }).status, 2);
+  const usage = (...x) => spawnSync(process.execPath, [path.join(root, 'bin', 'doctor.mjs'), ...x], { encoding: 'utf8' }).status;
+  assert.equal(usage('--mode', 'prod'), 2, 'a wrong mode is a usage error');
+  assert.equal(usage('--tool', 'notepad', '--scope', 'plugin'), 2, 'an unknown tool is a usage error');
   const json = spawnSync(process.execPath, [path.join(root, 'bin', 'doctor.mjs'), '--mode', 'qa', '--json', '--from', os.tmpdir()], { encoding: 'utf8' });
-  assert.ok(Array.isArray(JSON.parse(json.stdout)));
+  const out = JSON.parse(json.stdout);
+  assert.deepEqual(Object.keys(out).sort(), ['checks', 'mode', 'tool', 'verdict']);
+  assert.ok(Array.isArray(out.checks) && out.checks.every((c) => c.section));
+  assert.equal(typeof out.verdict.ready, 'boolean');
 });
 
 test('inside a project the starter group is found from the folder, and a missing package manager fails only that group', () => {

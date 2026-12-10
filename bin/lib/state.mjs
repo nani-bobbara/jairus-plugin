@@ -87,7 +87,9 @@ export function status(j, backlog) {
     out.backlog = { status: backlog.status ?? 'approved', cards: Object.keys(backlog.cards ?? {}).length, stages: counts, unblocked: unblockedCards(backlog) };
     const next = out.workflow.next?.command ?? '';
     if (out.backlog.status === 'placeholder' && !/board/.test(next)) out.notes.push('the backlog is still a placeholder: run /jairus:board');
-    if (out.backlog.status !== 'placeholder' && out.backlog.unblocked.length === 0 && Object.values(backlog.cards).some((c) => c.stage !== 'Done')) out.notes.push('no card is unblocked: check the cards in progress');
+    // A stall only: cards in flight (past Backlog, not Done) are normal progress, not a reason to warn.
+    const open = Object.values(backlog.cards ?? {}).filter((c) => c.stage !== 'Done');
+    if (out.backlog.status !== 'placeholder' && out.backlog.unblocked.length === 0 && open.length && open.every((c) => c.stage === 'Backlog')) out.notes.push('no card can start: every open card waits on another; check the dependencies with /jairus:board');
   } else out.notes.push('no backlog file: run /jairus:init');
   if (!out.workflow.next?.command) out.notes.push('no next action recorded: run /jairus:help or the last command again');
   return out;

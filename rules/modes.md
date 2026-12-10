@@ -8,19 +8,16 @@ other command reads it and never asks again.
 |---|---|---|
 | Starter source | a local `jairus-starter` folder, copied | a GitHub template repo, cloned |
 | Backlog | `.jairus/product-backlog.json` | GitHub Project board |
-| Git remote | none until Gate P (initial) | created at F3 |
-| Commits | free, local, per stage and layer | feature branch + PR; every push is Gate P (branch) |
-| Gate 6 | review score + build checks, then a **local merge** to local `main` | review score, PR, CI `validate` green, merge on GitHub |
+| Git remote | none (publishing is planned: Gate P) | created at F3 |
+| Commits | free, local | free, local; pushing a branch is planned (Gate P) |
 | Neon | one project, `dev` branch (Neon Managed Better Auth exists only on Neon, so DEV is never fully offline) | `dev` / `preview` / `main` |
-| Stripe | optional test keys; placeholders pass env validation | test keys; live objects at Gate 5 |
-| Vercel | none; the starter's own dev and build commands | two projects, Gates 7 and 8 |
-| Production release | refused | Gates 7 and 8 (blocked until the starter ships a deploy path) |
+| Stripe | optional test keys; placeholders pass env validation (`bin/env-defer.mjs`, a pre-live item before qa) | test keys (live objects are planned: Gate 5) |
+| Vercel | none; the starter's own dev and build commands | two projects and the first release (F8, F10) |
+| Production release | refused | planned (Gates 7 and 8) |
 | MCP servers needed | neon (read-only) | github, neon, stripe, vercel |
 
-**Graduation.** DEV becomes QA exactly once, at Gate P (initial): the human approves creating the
-GitHub repo and pushing the work so far, `.jairus/jairus.json → mode` becomes `"qa"`, `remote` is recorded,
-and the GitHub Project is created from `.jairus/product-backlog.json` (cards keep their stage; Phase 3). The release
-foundation steps (F8–F10, `rules/foundation.md`) then remain for `ship` to resume. There is no QA → DEV path.
+**Graduation** (planned, with the release commands): DEV becomes QA exactly once, at Gate P (initial). There is no
+QA → DEV path. Until then a project keeps the mode `init` recorded.
 
 ## Backend 1 — starter source
 
@@ -50,8 +47,7 @@ only `board` and the card-move step know the difference.
 
 - A command never runs a GitHub, Vercel or Stripe operation while `mode` is `"dev"`; it stops with
   `This is a DEV project: <operation> is a QA step (see rules/modes.md).`
-- DEV never refuses to commit locally; it never pushes. The only first remote action is Gate P.
-- DEV Gate 6 merges into local `main` with a merge commit; no PR exists.
+- DEV never refuses to commit locally; it never pushes.
 - The mode is never inferred from the presence of a remote or a board; `.jairus/jairus.json` decides.
 - QA-only steps skipped in DEV are recorded as `skipped` (not `done`) in
-  `project.foundation.steps`, so graduation knows what remains.
+  `project.foundation.steps`, so a later graduation knows what remains.

@@ -8,6 +8,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { envStatus, minVersion, parseEnvExample, readRequirements } from '../bin/lib/requirements.mjs';
 import { add, blocking, checkPrelive, setStatus } from '../bin/lib/prelive.mjs';
+import { mkdtempSync as isolatedTmp } from 'node:fs';
+import { tmpdir as isolatedRoot } from 'node:os';
+// keep every page and project list the tests generate off the real ~/.jairus
+process.env.JAIRUS_HOME = isolatedTmp(`${isolatedRoot()}/jairus-home-`);
+process.env.CLAUDE_CONFIG_DIR ??= isolatedTmp(`${isolatedRoot()}/jairus-claude-`); // no real Claude Code plugin record
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENV = `# Copy to apps/portal/.env.local, apps/cli/.env.local (never commit)
@@ -136,4 +141,9 @@ test('env-set replaces or appends from stdin and never echoes the value', () => 
   assert.equal(fs.readFileSync(a, 'utf8'), 'KEEP=1\nTOKEN=s3cret-value\nEXTRA=x\n');
   assert.equal(run('TOKEN', '', a).status, 1);
   assert.equal(run('lower', 'x', a).status, 2);
+});
+
+test('a variable its comment says to leave blank locally is optional in DEV only', () => {
+  const p = parseEnvExample('# ── Origins ──────────\n# Leave it blank\n# locally: webhooks are off. Required in production.\nHOOK_URL=\nPORTAL_URL=http://x\n');
+  assert.deepEqual(p.sections[0].vars.map((v) => [v.name, v.localOptional, v.optional]), [['HOOK_URL', true, false], ['PORTAL_URL', false, false]]);
 });

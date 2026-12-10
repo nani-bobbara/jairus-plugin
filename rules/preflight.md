@@ -4,8 +4,7 @@ Every stage command runs this protocol **before** it verifies its input contract
 agent, moves a card, or writes a control file. Any failure stops the command with the exact message
 below. Nothing is dispatched on a failed preflight.
 
-Three parts, run in order: **A** connectivity → **B** foundation green → **C** resume + version
-check. Which parts a command runs is fixed by the [Stage applicability](#stage-applicability)
+Two parts, run in order: **A** connectivity → **B** resume + version check. Which parts a command runs is fixed by the [Stage applicability](#stage-applicability)
 table. All parts are mode-aware (`rules/modes.md`): read `.jairus/jairus.json → mode` first.
 
 ## A — Connectivity (Step 0)
@@ -15,11 +14,6 @@ Required MCP servers per stage:
 | Stage | Command | DEV | QA |
 |---|---|---|---|
 | 1 | `board` | — | github |
-| 2 | `design` | neon | neon + github |
-| 3 | `develop` | neon | neon + stripe + github |
-| 4 | `review` | neon | neon + github |
-| 5 | `deploy` | — (Gate P uses `gh`, checked at the gate) | vercel + github + stripe + neon |
-| 6 | `extend` | — | github |
 
 - Test each required server with **one lightweight read** (github: read the repo; neon: list
   projects/branches; stripe: list products; vercel: list projects).
@@ -29,30 +23,13 @@ Required MCP servers per stage:
   MCP server <name> is not connected. Run /jairus:doctor to diagnose before continuing.
   ```
 
-- DEV needs the neon MCP for read-only verification only; a DEV project never needs github,
-  stripe or vercel connected.
+- `ship` checks the servers each card needs as it runs it (`rules/foundation.md`). DEV needs the neon MCP for
+  read-only verification only; a DEV project never needs github, stripe or vercel connected.
 
-## B — Foundation green
-
-Read `.jairus/jairus.json → project.foundation.status`. It must equal `"green"`.
-
-- Not green → find the first step in `F0 … F10, F-VERIFY` whose entry in
-  `project.foundation.steps` is not `done`, `deferred` or `skipped`. Stop:
-
-  ```
-  Foundation is not green. Run /jairus:board --start to complete the bootstrap card
-  (rules/foundation.md); next incomplete step: <F-step>.
-  ```
-
-- `.jairus/jairus.json` absent → stop with the C1 message below.
-- `deploy` in QA additionally needs `project.foundation.scope == "release"`; otherwise stop with the
-  next incomplete release step (F8–F10).
-- Do not dispatch. Foundation gates are in `rules/gates.md`.
-
-## C — Resume + version check
+## B — Resume + version check
 
 `.jairus/jairus.json` is a cursor + cache; the backlog is the status source of truth
-(`rules/state-model.md`). Run C1–C3 on every preflight; run C4 on the first jairus command of a
+(`rules/state-model.md`). Run B1–B3 on every preflight; run B4 on the first jairus command of a
 session and after a compaction.
 
 1. **Read `.jairus/jairus.json`** (the product's `.jairus/` folder). Absent → stop:
@@ -76,14 +53,13 @@ session and after a compaction.
 
 3. **Reconcile against reality** — never trust the cursor/snapshot blindly:
    - Backlog reachable → refresh `snapshot` from it. **The backlog wins** on any disagreement.
-   - Cross-check cheap ground truth: feature branch `feature/<name>` exists (only for cards in
-     **Develop** or **Review**), the four design artifacts (PRD.md, DESIGN.md, ADR.md, spec.json) are in `.jairus/features/<name>/`, and every
-     plugin a Design Approved card names is scaffolded (`plugins/<id>/`). A cursor that says a stage
-     is done while its evidence is missing → surface the drift and stop.
+   - Cross-check cheap ground truth: a foundation step recorded `done` has its evidence (F3: the starter files and
+     `.git`; F6: the apps' env files). A cursor that says a step is done while its evidence is missing → surface the
+     drift and stop.
 
 4. **Report and resume** — read the last ~10 lines of `.jairus/journal.md` to learn where the previous
    session stopped and what it said should come next (a hint; the backlog and `jairus.json` still
-   decide), then state what is completed, the active feature/stage, what is queued (in
+   decide), then state what is completed, the active card, what is queued (in
    dependency order, `rules/transitions.md`), and the single next action.
 
 ### Degradation
@@ -96,17 +72,12 @@ session and after a compaction.
 
 ## Stage applicability
 
-| Command | A — connectivity | B — foundation green | C — resume + version |
-|---|---|---|---|
-| `board` | github (QA) | — (it runs during Foundation) | yes |
-| `design` | yes | yes | yes |
-| `develop` | yes | yes | yes |
-| `review` | yes | yes | yes |
-| `deploy` | yes | yes | yes |
-| `ship` | — (each card it runs checks what it needs) | — (it runs the bootstrap card that produces green) | yes, once at start |
-| `extend` | github (QA) | yes | yes |
-| `init` | — (own F0 checks) | — (intent only) | — (own `.jairus/jairus.json` detection) |
-| `doctor`, `help` | — | — | — |
+| Command | A — connectivity | B — resume + version |
+|---|---|---|
+| `board` | github (QA) | yes |
+| `ship` | — (each card it runs checks what it needs) | yes, once at start |
+| `init` | — (own F0 checks) | — (own `.jairus/jairus.json` detection) |
+| `doctor`, `help`, `dashboard` | — | — |
 
 ## Paste block
 

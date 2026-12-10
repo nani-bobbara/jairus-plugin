@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/mcp.json",
-  "_comment": "Project-level MCP config for a DEV project (rules/modes.md): only the neon server, used read-only to verify schema and RLS. the environment card (/jairus:ship) writes this to the project root as .mcp.json. Remote HTTP + browser OAuth — authorize once with `claude mcp login neon`; no tokens in this file. A QA project uses templates/mcp.json (four servers).",
+  "_comment": "The MCP server set of a DEV project (rules/modes.md): only the neon server, used read-only to verify schema and RLS. The environment card (/jairus:ship) adds it with bin/mcp-config.mjs --mode dev to the project config of the AI tool in use (bin/lib/tools.mjs). Remote HTTP with browser sign-in from the tool: no token in any file. A QA project uses templates/mcp.json (four servers).",
   "mcpServers": {
     "neon": {
       "type": "http",

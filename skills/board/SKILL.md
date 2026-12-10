@@ -9,7 +9,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git rev-parse *), Bash(git st
 
 Owns **the backlog plan only**: turn the intent into cards, order them, present Gate 2 (owned only here), write them and
 record the plan. Does NOT run any card (`ship`), design a feature, move a card after it is written, or touch `INTENT.md`.
-`init` invokes this command (Skill tool) once the intent is approved; it can also be run on its own at any time.
+`init` hands over to this command once the intent is approved; it can also be run on its own at any time.
 
 No arguments: it creates the plan from the placeholder, or completes an approved backlog (adds only what is missing,
 never changes an existing card).
@@ -38,7 +38,7 @@ features are listed.
 
 **Starter moved?** When `starter.sha` in `.jairus/jairus.json` is set and
 `git -C <starter.path> rev-parse HEAD` differs, offer one extra card, `upgrade-<short sha>`, in the same Gate 2 (it carries
-the target ref; it waits until no card is in progress and is run by the Phase 2 build commands).
+the target ref; it waits until no card is in progress and is run by the planned build commands).
 
 **QA** (`mode: qa`, store `github`): dispatch the `planner` agent in mode `plan` with a CRAFT envelope
 ([pipeline.md](${CLAUDE_PLUGIN_ROOT}/rules/pipeline.md#craft-dispatch-envelope)); inputs = the intent and, when one exists,
@@ -83,7 +83,7 @@ Also record `project.backlog.{store, url, number}` (DEV: `url: ".jairus/product-
 ✅ Backlog ready — <.jairus/product-backlog.json | GitHub Project URL> · <n> cards in Backlog · unblocked: <list>
 Order: <the cards in order>
 Plugins this backlog needs: <distinct plugin ids>
-Next: /jairus:ship   (runs card 1, the starter bootstrap). Phase 2 and 3 commands are not in this build yet: see `phase-2-3/README.md`.
+Next: /jairus:ship   (runs card 1, the starter bootstrap). The build and release commands are planned, not in this build.
 ```
 
 When invoked by `init`, return control to `init` instead of printing `Next:`.

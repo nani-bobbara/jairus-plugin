@@ -1,20 +1,22 @@
-# jairus v0.4.1 — agentic micro-SaaS control plane for Claude Code
+# jairus v0.8.0 — agentic micro-SaaS control plane for any AI coding tool
 
-jairus is a Claude Code plugin that takes a product **intent** to a verified micro-SaaS. In an empty workspace,
-`/jairus:init` interviews you one question at a time and writes `INTENT.md`; `/jairus:board` turns it into an ordered backlog;
-`/jairus:ship` runs the cards, the first of which creates the project from the
-`jairus-starter` template and proves it builds. MCP servers reach every
-service, you supply every credential, and you approve at every 🚦 gate. The designed loop for each feature
-(design → develop → review, then release) is drafted and arrives phase by phase.
+jairus is a plugin for AI coding tools (Claude Code, GitHub Copilot, OpenAI Codex, Google Antigravity and Cursor) that
+takes a product **intent** to a verified micro-SaaS. In an empty workspace, `init` interviews you one question at a time
+and writes `INTENT.md`; `board` turns it into an ordered backlog; `ship` runs the cards, the first of which creates the
+project from the `jairus-starter` template and proves it builds. MCP servers reach every service, you supply every
+credential, and you approve at every 🚦 gate. A live **status page** shows anyone on the team, technical or not, where the
+project is and what comes next. The commands that design, build, review and release each feature are planned.
+
+The commands are the same in every tool; only how you call them differs: `/jairus:ship` in Claude Code, `jairus-ship` (as a
+slash command or by asking for it) in the others. This page writes them the Claude Code way.
 
 The starter's core is **closed**: a product never edits it. Every domain feature is a **plugin**
 (`plugins/<id>`) on top of it, product values live in `branding/`, and anything the core cannot
-express becomes an extension request, never a workaround.
+express becomes a `starter-gap` card, never a workaround.
 
-> **Version 0.4.1: a phased rebuild. This build is Phase 1 only** (`doctor`, `init`, `board`, `ship`, `help`). Phase 2 (build)
-> and Phase 3 (release) are designed and their drafts are parked in [phase-2-3/](phase-2-3/README.md), not loaded, until
-> Phase 1 is verified live. Architecture, roles, resources and toolchain per command:
-> [Architecture](#architecture) below. The first release is cut when all three phases are verified.
+> **Version 0.8.0: this build covers the Start phase** (`doctor`, `init`, `board`, `ship`, `help`, `dashboard`): from
+> an idea to a project that builds and reaches its services. The commands that design, build, review and release each
+> feature are planned and not in this build. The first release is cut when Start is verified live.
 
 ---
 
@@ -26,36 +28,75 @@ the control plane, not a product: there is no app code here.
 ```
 jairus-plugin/
 ├── README.md                     this page: install, how it works, architecture, maintaining
+├── package.json                  the npm package `jairus` (npx jairus init → bin/jairus.mjs); version kept with plugin.json
 ├── .claude-plugin/
 │   ├── plugin.json               the plugin manifest (owner of the version and description)
-│   └── marketplace.json          the marketplace (one plugin entry, source ./)
-├── skills/                       the command-skills in this build: doctor, init, board, ship, help
+│   └── marketplace.json          the Claude Code marketplace (one plugin entry, source ./)
+├── skills/                       the command-skills in this build: doctor, init, board, ship, help, dashboard
 │   └── <command>/SKILL.md        a thin dispatcher; the starter's docs are the knowledge
-├── agents/                       the leaf-worker subagents in this build (rules/delegation.md says what each gets)
+├── agents/                       the leaf-worker agents in this build (rules/delegation.md says what each gets)
 ├── rules/                        single-owner contracts: modes, state model, gates, pipeline, starter contract…
-├── templates/                    files the commands write into a product: INTENT.md, jairus.json,
-│   └── feature/                  journal, MCP and settings files; the feature design docs (PRD, DESIGN, ADR, spec.json)
-├── hooks/hooks.json              type-check on edit; secret scan on git commit and push
+├── templates/                    files the commands write into a product: INTENT.md, jairus.json, journal,
+│                                 MCP servers (mcp.json, mcp.dev.json) and settings
 ├── bin/                          deterministic tools: doctor, state, backlog, make-backlog, validate-backlog,
-│   │                             check-intent, copy-starter, starter-requirements, env-set, prelive
-│   │                             (and check-feature, render-feature for Phase 2)
-│   └── lib/                      the shared logic behind them, tested by scripts/test-*.mjs
-├── scripts/                      what the hooks call (typecheck, secret-scan) and maintainer checks
-│                                 (check-drift, check-starter-refs, test-bin, bump-version)
-└── phase-2-3/                    the Phase 2 and 3 drafts (skills, agents), parked and not loaded
+│   │                             check-intent, copy-starter, starter-requirements, env-set, env-defer, prelive,
+│   │                             team-settings, dashboard, git-hooks, mcp-config, jairus
+│   └── lib/                      the shared logic behind them, tested by scripts/test-*.mjs: tools.mjs (the supported AI
+│                                 tools), machine.mjs (what this machine has: install, spelling, MCP and hook status),
+│                                 lifecycle.mjs (phases, stage hand-offs and gates), dashboard.mjs and home.mjs (the two
+│                                 pages), pages.mjs (keeps both current after a state write)
+├── scripts/                      the secret scan (installed into products as git hooks) and maintainer checks
+│                                 (check-drift, check-starter-refs, test-*, bump-version)
 ```
 
 ---
 
 ## Install & share
 
+### Quick start
+
+One command sets jairus up in every AI coding tool on your machine:
+
+```
+npx jairus@latest init
+```
+
+It finds your tools (their folder in your home directory, their command on the PATH, or the tool running it), asks which
+to set up, and gives each the layer it supports:
+
+- **Claude Code** gets the plugin through its own plugin system: `init` runs `claude plugin marketplace add` and
+  `claude plugin install jairus@jairus-plugin` for you. The commands are `/jairus:<command>`.
+- **Every other tool** gets the commands as [Agent Skills](https://agentskills.io) named `jairus-<command>`, in its own
+  skills folder, all pointing at one copy of the plugin in `~/.jairus/plugin`.
+- **Inside a jairus project** (a folder with `.jairus/jairus.json`) it also writes each tool's MCP config and installs
+  the git hooks that block committed secrets.
+
+`init` then runs doctor briefly (only what needs attention, each with its fix) and ends with the link to your **Jairus home page** (`~/.jairus/index.html`) and opens it: your starting point. Its
+**Get started** checklist walks you through the rest and ticks each step itself: restart your tool and run doctor in it,
+have the accounts your mode needs, then start your first product with `/jairus:init` (Claude Code) or "run jairus-init"
+in an empty folder.
+Without questions, for scripts and CI: `npx jairus@latest init -y --agent cursor,codex` (`--agent all` for every tool).
+
+Before the package is on npm, run the same command from the repository (`npx github:<owner>/jairus-plugin init`) or
+from a clone (`node bin/jairus.mjs init`).
+
+### Let your agent set it up
+
+Paste this into any supported tool, and it installs jairus for itself:
+
+```text
+Set up jairus for me. Run `npx jairus@latest init -y --agent <you>` in a terminal, where <you> is the tool you are:
+claude, copilot, codex, antigravity or cursor. Show me what it printed, then tell me to restart you and to ask you
+to run jairus-help (in Claude Code: /jairus:help).
+```
+
 ### Prerequisites
 
-- Claude Code with plugin support, a current Node.js (LTS or newer, installed on your machine; jairus never installs or pins it) and `git`. That is all the plugin itself needs: everything the
-  product needs (its Node range, package manager and environment variables) is read from the starter, and
-  `/jairus:doctor` reports it.
+- One of the supported AI coding tools (below), Node.js 20 or newer and `git`. That is all the plugin itself needs:
+  everything the product needs (its Node range, package manager and environment variables) is read from the starter,
+  and `/jairus:doctor` reports it.
 - Accounts the starter uses (Neon always; GitHub, Vercel and Stripe for QA mode), reached through the MCP servers
-  in the workspace; you authenticate each in `/mcp`.
+  in the workspace; you sign in to each from your own tool (the table below says how).
 - **A `jairus-starter` to copy.** DEV mode copies a local folder (found through `JAIRUS_STARTER_PATH` or a
   sibling `jairus-starter` directory); QA mode uses the GitHub repository named by `JAIRUS_STARTER_REPO`
   (`<owner>/jairus-starter`; private: you need read access).
@@ -63,26 +104,71 @@ jairus-plugin/
   variable names the starter needs, generates only what the starter says to generate, and you put the rest in
   the gitignored env files yourself. Anything you defer is tracked in `.jairus/prelive.json`.
 
-### Install for yourself
+### Supported tools
 
-The marketplace lives in the **private** `jairus-plugin` repository of your GitHub owner; installing it
-needs read access. This repo is both the plugin and its marketplace.
+The plugin is written once: the skills follow the open Agent Skills format, the tools in `bin/` are plain Node, and the
+rules are Markdown. Each tool reads them from its own place, kept in one table: [bin/lib/tools.mjs](bin/lib/tools.mjs).
+
+| Tool (`--agent`) | Gets | Where (user level) | Project MCP config | Sign in to a server |
+|---|---|---|---|---|
+| Claude Code (`claude`) | the plugin | the Claude Code plugin cache | `.mcp.json` | `/mcp` or `claude mcp login <server>` |
+| GitHub Copilot, VS Code and CLI (`copilot`) | skills | `~/.copilot/skills` | `.mcp.json` and `.vscode/mcp.json` | Copilot CLI: `/mcp`; VS Code: the server's actions → Authenticate |
+| OpenAI Codex (`codex`) | skills | `~/.agents/skills` | `.codex/config.toml` (trusted projects) | `codex mcp login <server>` |
+| Google Antigravity (`antigravity`) | skills | `~/.gemini/config/skills` | `.agents/mcp_config.json` | asked when the server first connects |
+| Cursor (`cursor`) | skills | `~/.agents/skills` | `.cursor/mcp.json` | Cursor Settings → MCP |
+
+Copilot gets the same servers in two files: `.mcp.json`, which the Copilot CLI reads (shared with Claude Code), and
+`.vscode/mcp.json`, which VS Code reads. Every tool reads the product's instructions from `AGENTS.md` (Claude Code
+through `CLAUDE.md`, which imports it), so no tool needs its own instructions file.
+
+Claude Code gets the fullest experience: its question prompts, the planner agent as a subagent, and pre-approved
+commands. In the other tools the same steps run in the main conversation: questions come as numbered options, and an
+agent's procedure is followed by the command itself (`rules/delegation.md`). Gates, state, the status page and the
+secret scan are identical everywhere. Any other tool that reads Agent Skills should work by pointing it at the kit's
+skills; only the tools above are tested.
+
+### Update, check, remove
 
 ```
-/plugin marketplace add https://github.com/<owner>/jairus-plugin.git
-/plugin install jairus@jairus-plugin
+npx jairus@latest update       # every tool jairus is in, to the latest version; restart them afterwards
+npx jairus@latest status       # what is installed, where
+npx jairus@latest doctor       # this machine and every tool jairus is in: what is wrong, its fix, the one next step
+npx jairus@latest uninstall    # removes exactly what jairus wrote (the Claude Code plugin included)
 ```
 
-From a terminal: `claude plugin marketplace add https://github.com/<owner>/jairus-plugin.git`, then
-`claude plugin install jairus@jairus-plugin`. From a local clone: `/plugin marketplace add ./path/to/jairus-plugin`.
-The plugin is installed once at user level and works from any workspace; Claude Code keeps it in its
-own plugin cache, and nothing of it is copied into your products.
+Everything written is recorded in `~/.jairus/install.json`. A skill folder jairus did not write is never touched, and a
+`jairus-plugin` marketplace you added yourself in Claude Code (a clone you work on) is kept and refreshed, never replaced.
+Without the `claude` command on the PATH, `init` prints the two lines to type in Claude Code instead
+(`/plugin marketplace add <folder>`, `/plugin install jairus@jairus-plugin`).
+
+### Doctor, in every tool
+
+`/jairus:doctor` (`jairus-doctor` elsewhere, `npx jairus@latest doctor` from a terminal) checks, in sections: this
+machine (Node, git, the mode), jairus in your AI tools (the install record, the shared copy, each tool's skills and
+their version, Claude Code's own plugin against its source, a skills folder two tools share), the tool running it, the
+starter, the project here and that tool's MCP config, your list of projects (gone or listed twice), and whether the tool
+reaches each MCP server. Each problem prints its `fix:`; the script, not the AI, ends with `VERDICT` and one `NEXT`.
+The mode is the project's, else DEV: doctor never asks.
+
+Claude Code sets `CLAUDECODE`, so doctor knows it is running there; the other tools set no documented variable, so the
+skill passes `--tool <id>`. Only the tool can reach its MCP servers, so the skill runs doctor twice: `--probe` names the
+servers the project declares, the tool makes one read each, and the full run takes the results
+(`--mcp neon=pass,github=fail`). The skill prints the report as it is, which keeps each run short.
+
+**One state for every tool.** `~/.jairus/` holds what is per machine (`install.json`, the shared copy in `plugin/`,
+`projects.json`, `doctor.json` with the last result of each tool, and the home page); each product's `.jairus/` holds
+the rest. Every tool reads and writes the same files, so you can switch tools at any step and resume where you left off.
 
 ### Share with a team
 
-The bootstrap card writes this into the product's `.claude/settings.json`, with the URL taken from
-`JAIRUS_PLUGIN_REPO`; teammates who trust the folder
-are prompted to add the marketplace and enable the plugin:
+Each teammate runs `npx jairus@latest init` for their own tool; the product holds everything else. Its `.jairus/`
+folder is versioned, so any teammate, in any tool, resumes where the last one stopped. Run in the product, `init` adds
+the MCP servers for that teammate's tool and installs the git hooks (each clone needs its own: they live in `.git/`);
+`npx jairus@latest mcp` and `npx jairus@latest hooks` do just one of the two. For Claude Code, the bootstrap card in QA
+also writes this into the product's `.claude/settings.json` (`bin/team-settings.mjs --mode qa`), with the URL taken
+from `JAIRUS_PLUGIN_REPO` or else your installed jairus marketplace (a local checkout through its git origin); teammates
+who trust the folder are prompted to add the marketplace and enable the plugin. A DEV product has no teammates: it gets
+the permissions only, and the marketplace entry waits on the pre-live list until the product has a shared repo.
 
 ```json
 {
@@ -100,11 +186,11 @@ are prompted to add the marketplace and enable the plugin:
 ```
 empty workspace ──/jairus:init──▶ mode · INTENT.md (interview) · .jairus/ scaffold with a placeholder backlog
                 ──/jairus:board─▶ the plan: reserved cards (bootstrap, environment, branding), then a card per feature, in order
-                ──/jairus:ship──▶ runs the next card: bootstrap (starter in place · build proven · empty env files),
+                ──/jairus:ship──▶ runs the next card: bootstrap (starter in place · build proven · env files and the pre-live list),
                                   then environment (infra and env values, when you are ready)
-   planned      ──extend · design · develop · review──▶ per feature, in dependency order      (Phase 2, not in this build)
-   planned      ──deploy──▶ DEV: publish to GitHub (Gate P) · QA: staging, production           (Phase 3, not in this build)
+   planned      ──design · develop · review · deploy──▶ each feature, then the release        (not in this build)
    any time     ──/jairus:doctor · /jairus:help──▶ readiness and every dependency · where you are and what is next
+   any time     ──/jairus:dashboard──▶ the live status page, for the whole team
 ```
 
 ### Two modes
@@ -113,12 +199,10 @@ empty workspace ──/jairus:init──▶ mode · INTENT.md (interview) · .ja
 |---|---|---|
 | Starter | local `jairus-starter` folder, copied | GitHub template repo |
 | Backlog | `.jairus/product-backlog.json` | GitHub Project board |
-| Git | local only; no push until you approve Gate P | PR flow with CI; every push is Gate P |
+| Git | local only, never pushed | the repo is created and seeded at F3 |
 | Cloud | Neon `dev` branch only | Neon, Vercel, Stripe |
 
-`init` asks once. DEV becomes QA exactly once, when you approve Gate P (initial): the repo is created,
-the work so far is pushed, and the GitHub Project can then be built from the DEV backlog (Phase 3).
-Rules: [rules/modes.md](rules/modes.md).
+`init` asks once; a project keeps its mode (moving DEV to QA comes with the planned release commands). Rules: [rules/modes.md](rules/modes.md).
 
 ### What `init` leaves in your product
 
@@ -130,52 +214,121 @@ files, versioned, and removable without affecting the build (rules: [rules/state
 .jairus/jairus.json            the anchor: version, mode, starter pin and zones, foundation, and `workflow` (the current step and next action)
 .jairus/product-backlog.json   the DEV backlog, a placeholder from init until board plans it (QA: the GitHub Project)
 .jairus/prelive.json           what you still have to supply or decide before something live (names, never values)
-.jairus/features/<f>/          PRD, DESIGN, ADR and spec.json of each feature (Phase 2)
 .jairus/journal.md             append-only session log
+.jairus/dashboard.html         the status page, rebuilt from the files above (gitignored, with dashboard-stamp.js)
 ```
 
-`.mcp.json` and `.claude/settings.json` stay at the project root, where Claude Code needs them. The
-backlog is the source of truth for each card's stage; `jairus.json → workflow` records where the project is and the single next
-action, so a new session starts with `/jairus:help`. Commands write these files only through `bin/state.mjs`,
-`bin/make-backlog.mjs` and `bin/backlog.mjs`, never by hand.
+The MCP config of each tool in use (`.mcp.json`, `.vscode/mcp.json`, `.codex/config.toml`, …) and `.claude/settings.json`
+stay at the project root, where the tools read them. The backlog is the source of truth for each card's stage;
+`jairus.json → workflow` records where the project is and the single next action, so a new session starts with
+`/jairus:help`. Commands write these files only through `bin/state.mjs`, `bin/make-backlog.mjs`, `bin/backlog.mjs` and
+`bin/prelive.mjs`, never by hand.
+
+### The status page
+
+`.jairus/dashboard.html` is where anyone starts, without a terminal or an AI tool, with every command written the way
+your AI tools spell it (Claude Code `/jairus:ship`, the others `jairus-ship`) and a Copy button. From the top:
+
+- **What to do now:** the next step and why, then **Waiting on you first**, each thing once: blockers, the values to put
+  in an env file yourself (by name), what can wait until later, setup left on this machine, and each card whose next
+  move is yours or that is inside a command.
+- **The journey** from idea to live, with the cards done and the last step.
+- **Lost? Get back on track:** six fixed instructions for whoever lost the thread: `help` for where you are, run the
+  step at the top again (every command resumes), `doctor` when the machine misbehaves, never paste a secret, a new
+  session picks up from `.jairus/`, and `dashboard` rebuilds the page.
+- **Run the apps:** "not yet" until the environment card is Done (until then nobody can sign in); then `pnpm dev`, each
+  app's local address and where the first admin's login is, all read from the starter's own env examples (names only).
+- **The board:** one row per card in build order, its stages as a bar and its single next move: "You: run ship",
+  "In a command" with the gate where that command stops for your yes, "stopped: run it again" (read from the journal),
+  or the planned command it waits for. A card is "in a command" only while its last journal event is not a stop or a
+  decline: nothing runs between sessions. No command outside this build is offered.
+- Folded below: **Before going live** (open while something is open; done and set-aside items folded inside), the setup
+  steps, **Your machine for this product** (open while a step is left: jairus in your AI tool, the mode's MCP servers
+  in each tool's file with how to sign in, the secret scan, each app's env file, the accounts and three steps for a
+  teammate joining; `npx jairus@latest mcp` and `hooks` fix a step) and the recent activity.
+
+What each stage means and how a card is handed on is on the home page (**How jairus works**), drawn from
+`bin/lib/lifecycle.mjs`, a view of `rules/transitions.md` and `rules/pipeline.md`.
+
+Every state write rebuilds it, and an open page reloads itself within seconds when the project changes (it polls the
+small `dashboard-stamp.js` beside it, so it works as a plain file: no server, no network). It reloads only when what it
+shows changed, and the **Live** button pauses it. `/jairus:dashboard` opens it (or rebuilds it after a plugin update).
+It holds names and stages, never a value, and it is gitignored: the versioned `.jairus/` files are the source, so anyone
+can rebuild it.
+
+### The Jairus home page
+
+`~/.jairus/index.html` is one page for everything jairus on your machine, and where you start. `npx jairus init` prints
+its link (and opens it when you run it in a terminal). It shows:
+
+- **Get started**, four steps, each with its command spelled for the tools you have and a copy button:
+  1. install jairus in your AI tools, ticked by any evidence that it is installed: the install record, the Claude Code
+     plugin installed by hand (`/plugin install`), a doctor run inside a tool, or a product on the machine;
+  2. restart your tool and run doctor in it, ticked when doctor passes inside a tool (the page says when it last ran;
+     `npx jairus@latest update` clears it, since it checked the old version); a failure lists its fixes;
+  3. have your accounts ready (Neon for DEV; GitHub, Vercel and Stripe too for QA), needed only at the environment
+     card, so it never blocks you; you sign in from your tool and never paste a key;
+  4. start your first product, ticked when one exists. `/jairus:init` also writes the product's MCP servers for your
+     tool, so they are in place before any card runs.
+
+  The checklist stays on the page: once every step is done it folds to one line, "This machine is set up", and a step
+  that breaks later opens it again. A product's own setup on this machine is on its status page, and its card here says how many
+  steps are left;
+- **every jairus product** on the machine: its progress, the step it is on, its next command and why, its blockers, and
+  a link to its own status page (which links back with **All products**);
+- **your AI tools**: which have jairus, what the commands are called there, their MCP file, how to sign in, and each
+  one's last doctor result (ready, or how many to fix and the next step), so you can pick up in any tool;
+- **how jairus works**: the three phases and their commands, what each leaves behind, its 🚦 gates and which are
+  planned, and every stage a card passes with how it is handed on. You run each command; agents work only inside one,
+  and the command stops at every gate until you say yes;
+- **the commands**, with the ones you must type yourself marked;
+- **where things live** (with this machine's real folder): what is per machine, what is committed with a product, what is generated and what never
+  leaves your machine;
+- **this machine**: Node.js, git and where the starter is found;
+- **how to keep jairus current**: `update`, `status`, `uninstall`.
+
+A project is added the first time its state is written, and every state write refreshes the page; an open page reloads
+itself, the same way the project page does. `npx jairus@latest dashboard` outside a project opens it, and
+`npx jairus@latest forget <folder>` takes a moved or deleted project off it. It lives only on your machine: names, paths
+and stages, never a value.
 
 ---
 
-## The commands, in three phases
+## The commands
 
 | Phase | Commands, in order | What it does | Status |
 |---|---|---|---|
-| **1 · Start** | `doctor`, `help` (any time) · `init` → `board` → `ship` | readiness and reference; the intent; the ordered backlog; running the next card (bootstrap, environment) | **in this build**; script-tested, live checks pending |
-| **2 · Build** | `extend` → `design` → `develop` → `review` | scaffold a plugin; design, implement and review one feature | parked in `phase-2-3/` (drafted) |
-| **3 · Release** | `deploy` | release (DEV: publish · QA: staging + production); `ship` then dispatches the later-phase build and release commands per card | parked in `phase-2-3/` (drafted; QA release blocked on the starter) |
+| **1 · Start** | `doctor`, `help`, `dashboard` (any time) · `init` → `board` → `ship` | readiness, reference and the status page; the intent; the ordered backlog; running the next card (bootstrap, environment) | **in this build**; script-tested, live checks pending |
+| **2 · Build** | design, develop, review | design, implement and review one feature card | planned |
+| **3 · Release** | deploy | publish, then staging and production | planned |
 
 Each command owns one responsibility: preflight → input contract → dispatch → verify → gate →
-transition. `init`, `doctor` and `ship` have side effects and are never run by Claude on their own: type them yourself.
+transition. `init`, `doctor` and `ship` have side effects and are never run by the AI on its own: ask for them yourself.
 
-### Quick start (Phase 1)
+### Quick start
 
-`/jairus:doctor` and `/jairus:help` can be run at any time, in any folder: `doctor` reports the plugin's own needs and every dependency of the starter (a heads-up before init, a hard check inside a project); `help` shows what is available and planned.
+`/jairus:doctor`, `/jairus:help` and `/jairus:dashboard` can be run at any time: `doctor` reports the plugin's own needs and every dependency of the starter (a heads-up before init, a hard check inside a project); `help` shows what is available and planned.
 
 ```
-mkdir my-product && cd my-product   # an empty workspace
-claude
+mkdir my-product && cd my-product   # an empty workspace; open your AI tool here
 /jairus:init                        # mode → interview (one question at a time) → INTENT.md → board (the plan)
-/jairus:ship                        # card 1: the starter in place, build proven, empty env files
+/jairus:ship                        # card 1: the starter in place, build proven, env files and what you must supply
 /jairus:ship                        # later, when you have filled the env files: the environment card
 /jairus:help                        # any time: where you are and what is next
+/jairus:dashboard                   # any time: the status page in your browser, live
 ```
 
 `init` never asks for Neon, database or credential details. The `bootstrap` card (`/jairus:ship`) brings the starter in, checks
-its prerequisites, proves the build and leaves empty gitignored env files with a pre-live checklist; fill them in your editor
-when you are ready, then run `/jairus:ship` again for the `environment` card. A failure in the starter's own code is filed as a
+its prerequisites, proves the build and creates the gitignored env files from the starter's examples, with one pre-live item
+per section you must still supply (in DEV, billing gets placeholders and waits until QA, and optional values are never
+asked); fill them in your editor when you are ready, then run `/jairus:ship` again for the `environment` card. A failure in the starter's own code is filed as a
 `starter-gap` card and never patched. Re-running any command resumes.
 
 ### Gates
 
-Foundation: `F1` intent · `F2` resource plan · `F10` first release (QA) · `F-VERIFY` skeleton proof.
-Feature: `2` backlog · `3` design · `4` schema · `5` live Stripe · `6` review/merge · `7` staging · `8`
-production · **`P` publish**. Only an explicit human message approves a gate; reviews are scored /10 and
-below 8 triggers an autonomous fix-loop. Registry and caps: [rules/gates.md](rules/gates.md).
+In this build: `F1` intent · `2` backlog · `F2` resource plan · `F10` first release (QA) · `F-VERIFY` skeleton proof.
+Planned: `3` design · `4` schema · `5` live Stripe · `6` review · `P` publish · `7` staging · `8` production. Only an
+explicit human message approves a gate. Registry and caps: [rules/gates.md](rules/gates.md).
 
 ### Stack
 
@@ -188,35 +341,40 @@ product's own `plugins/*` and `branding/`. Every starter fact the plugin assumes
 
 ## Safety notes
 
-- **Human gates.** No gate is approved implicitly, and nothing leaves your machine before Gate P.
+- **Human gates.** No gate is approved implicitly. In DEV nothing leaves your machine.
 - **The core is read only.** The `@jairus/*` core is installed from a registry, never in the product; review fails when `jairus check` does (a patched, overridden or copied core package); gaps are `starter-gap` cards.
 - **Secrets.** The plugin never asks for, reads, prints or writes a secret value. It generates only what the starter says to
   generate (through `bin/env-set.mjs`, never echoed), and you put every other value in the gitignored env files yourself.
-  `.env*` is never committed. A secret-scan hook blocks `git commit` and `git push` when it finds key shapes (a safety net,
-  not a guarantee). If you share a transcript, rotate any credential that was ever shown in it.
+  `.env*` is never committed. A secret scan in the product's git hooks blocks a commit or push that holds key shapes or an
+  env file, whichever tool makes it (a safety net, not a guarantee; never bypass it with `--no-verify`). If you share a transcript, rotate any credential that was ever shown in it.
 - **Databases.** Agents write no SQL through the Neon MCP (read-only verification). A product changes a
   database only through the starter's CLI against the dev branch; production credentials never reach an agent.
 - **QA hosting.** Vercel projects are never Git-connected, and preview deployments keep deployment
   protection on.
 
-### Hooks
+### Git hooks
 
-Two hooks run in **every** repo where the plugin is enabled, each acting only on its own trigger:
-**type-check on edit** (after an Edit/Write to a TypeScript file, runs `pnpm -r type-check` when the
-root has a `pnpm-workspace.yaml`) and **secret scan** (on `git commit` / `git push`, scans the staged or
-unpushed changes for likely secrets and `.env` files).
+The bootstrap card installs the secret scan as the product's git **pre-commit** and **pre-push** hooks
+(`bin/git-hooks.mjs`): the staged changes, then the commits about to be pushed, are scanned for likely secrets and
+`.env` files, and the value is never printed. Being git hooks, they guard every commit, from any AI tool or a terminal.
+The scanner is copied beside the hooks, so they survive a plugin update; a hook you wrote yourself is never overwritten
+(the line to add is printed). Hooks live in `.git/`, so each clone installs them once: `doctor` warns when they are
+missing and prints the command. Types are checked by the starter's gate (`rules/gates.md` → Build checks), not on every edit.
 
 ## Known limitations
 
-- **Starter.** Portal and admin screens are skeletons; there are no page/slot contributions or
-  `businessTable()` helper yet; the hosted registry for releases is not chosen, so a product installs
-  the core from the local development registry.
-- **QA release is blocked.** The starter ships no deploy workflows, so Gates F10, 7 and 8 stop with a
-  clear message until it does.
+- **Core registry.** The hosted registry for releases is not chosen, so a product installs the core from the local
+  development registry (`scripts/registry.sh` in the workspace), which must be running for an install.
+- **QA release is blocked.** The starter ships no deploy workflows, so Gate F10 stops with a clear message until it
+  does.
 - **DEV is not fully offline.** Neon Managed Better Auth exists only on Neon.
-- **Not yet exercised live:** the interview and MCP restart flow, the build checks on a copy, the
-  environment flow, and all of QA.
-- **Hook `if` filters are best-effort:** a compound command (`cd x && git commit`) may bypass the secret scan.
+- **Exercised live in DEV** from the interview through the bootstrap card to the environment card's Neon project. **Not
+  yet:** the environment card end to end (the starter's setup command, the admin signing in, `verify-rls`), and all of QA.
+- **Tools other than Claude Code:** the installer, the skills' rendering and the MCP config are tested by script; an end-to-end run of
+  `init → board → ship` in Copilot, Codex, Antigravity and Cursor is still to be done by hand, once per tool (*Verifying
+  across tools*, under Maintaining).
+- **Codex and Cursor share `~/.agents/skills`;** the Copilot CLI reads that folder as well as its own, so with Codex or Cursor installed
+  too it may list each jairus skill twice (identical copies).
 
 ## Not supported
 
@@ -227,11 +385,14 @@ unpushed changes for likely secrets and `.env` files).
 
 | Symptom | Fix |
 |---|---|
-| Edits to the plugin don't show up | `/reload-plugins`; for a marketplace install, `/plugin marketplace update jairus-plugin` (the cache holds the installed copy) |
-| `MCP server <name> is not connected` | `claude mcp login <name>` (or `/mcp`), then re-run |
+| Edits to the plugin don't show up | `npx jairus@latest update` (from a clone: `node bin/jairus.mjs update`), then restart the tool; Claude Code: `/reload-plugins` |
+| The jairus commands do not appear | `npx jairus@latest status`; restart the tool; for a tool not found automatically, `npx jairus@latest init --agent <name>` |
+| `MCP server <name> is not connected` | sign in from your tool (Supported tools, above), restart it, then re-run |
+| A commit is blocked by the secret scan | remove or unstage the secret (or the env file) and commit again; never `--no-verify` |
+| The status page is stale or missing | `/jairus:dashboard` rebuilds it from `.jairus/` |
 | `This repo is not initialized` | run `/jairus:init` in the product workspace |
 | Local starter not found | set `JAIRUS_STARTER_PATH` or place `jairus-starter` next to the workspace |
-| Plugin or marketplace rejected | `claude plugin validate . --strict` |
+| Plugin or marketplace rejected (Claude Code) | `claude plugin validate . --strict` |
 | Docs and plugin disagree | `node scripts/check-drift.mjs` (maintainers) |
 
 ---
@@ -246,20 +407,18 @@ deterministic tools.
 ### The control chain
 
 ```
- doctor ─▶ init ─────────────────────────▶ board ─────────▶ extend ─▶ design ─▶ develop ─▶ review ─▶ deploy
- machine   mode · INTENT.md · .jairus/jairus.json   backlog         plugin     7 docs     code,      merge      DEV: publish (Gate P)
- ready     project from the starter         (cards)         scaffold              tests                 QA : staging, production
- └──────────── Phase 1 · Start ─────────────┘└──────────── Phase 2 · Build (per feature) ──────────┘└─ Phase 3 ─┘
-                                                                   ship drives Phase 2 · help documents everything
+ doctor ─▶ init ─────────────────────────────▶ board ─────────▶ ship ──────────────────────────▶ (planned: design ─▶ develop ─▶ review ─▶ deploy)
+ machine   mode · INTENT.md · .jairus/ · MCP     backlog         bootstrap card: the starter in place, build proven
+ ready                                           (cards)         environment card: database and env values
 ```
 
 The starter is copied **in place** (DEV: local folder · QA: GitHub template). Its core is read only;
-every feature is a plugin; anything the core cannot express is an extension request.
+every feature is a plugin; anything the core cannot express is a `starter-gap` card.
 
 ### State (one owner each — `rules/state-model.md`)
 
-The plugin's own files stay in the plugin cache (`${CLAUDE_PLUGIN_ROOT}`) and are never copied into a
-product. A new session resumes from `.jairus/jairus.json`, the backlog and the tail of `.jairus/journal.md`.
+The plugin's own files stay where the tool installed them (Claude Code: the plugin cache, `${CLAUDE_PLUGIN_ROOT}`; other
+tools: the kit, `~/.jairus/plugin`) and are never copied into a product, except the secret scan into its `.git/hooks`. A new session resumes from `.jairus/jairus.json`, the backlog and the tail of `.jairus/journal.md`.
 
 | Layer | File | Written by |
 |---|---|---|
@@ -267,82 +426,48 @@ product. A new session resumes from `.jairus/jairus.json`, the backlog and the t
 | Backlog (stage = truth) | `.jairus/product-backlog.json` (DEV) · GitHub Project (QA) | `board`, then the commands that move cards |
 | Control footprint | `.jairus/jairus.json` | commands per `rules/transitions.md` |
 | Session log | `.jairus/journal.md` | every command appends one line per event; agents never |
-| Feature design | `.jairus/features/<f>/` (PRD, DESIGN, ADR, `spec.json`) | `designer`; `design` sets the spec approved; `developer` fills AC coverage |
-| Product code | `plugins/<id>/`, `branding/`, route files | `developer`, `extender` |
+| Status page | `.jairus/dashboard.html` (gitignored) | rebuilt by every state write; `dashboard` opens it |
 
-### The three phases, split by the nature of the order
-
-| | Phase 1 · **Start** | Phase 2 · **Build** | Phase 3 · **Release & guide** |
-|---|---|---|---|
-| Nature | prepare, define, plan | the per-feature loop | deliver, orchestrate, document |
-| Commands, in order | `doctor` → `init` → `board` | `extend` → `design` → `develop` → `review` | `deploy` → `ship` → `help` |
-| Runs | once per machine; once per project | repeats per feature, in dependency order | `deploy` after review; `ship` drives Phase 2; `help` any time |
-| Writes product code | no | **yes — the only phase that does** | no |
-| Why this order | each command's input is the previous one's output: a ready machine → an intent and a project → a backlog | a plugin must exist before its feature is designed; design before code; review before merge | release needs merged work; `ship` composes Phase 2's commands so they must exist first; `help` is generated from all command files, so it comes last |
-| Gates | F1, F2, F10 (QA), F-VERIFY, 2 | 3, 4, 5, 6, P (branch, QA) | P (initial, DEV), 7, 8 (QA) |
-| Exit condition | foundation green and a valid backlog | a feature in Review Passed, merged, zone check clean | DEV: published; QA: released; the whole backlog drivable by `ship` |
-| Status | the three command-skills and their tools are written and script-tested; live checks pending | the four command-skills, four agents and the rules are written; live checks pending | the three command-skills and the deployer are written; live checks pending, QA release blocked on the starter |
-
-#### Phase 1 — Start
+### The commands in this build
 
 | Command | Role | Owns (only) | Agent | Reads | Writes | Toolchain |
 |---|---|---|---|---|---|---|
-| `doctor` | readiness | plugin needs (node ≥ 20, git, integrity, local starter), what the starter declares, MCP connectivity | — | machine, starter, `.mcp.json` | nothing in a project | `bin/doctor`, `bin/starter-requirements`, `claude mcp` |
-| `init` | intent | mode, the one-question-at-a-time interview, Gate F1; scaffolds `.jairus/` (`jairus.json`, journal, placeholder backlog) | — (invokes `board`) | templates, the local starter's path and sha | `.jairus/INTENT.md`, `.jairus/jairus.json`, `.jairus/journal.md`, `.jairus/product-backlog.json` (placeholder) | `bin/check-intent`, `bin/doctor --scope plugin`, `bin/state`, `bin/make-backlog --placeholder` |
+| `doctor` | readiness | this machine and every AI tool jairus is in: node ≥ 20, git, plugin integrity, the installed copies and their versions, the tool running it, the local starter and what it declares, the project and its MCP config, the list of projects, MCP reach; the verdict and the next step | — | machine, `~/.jairus`, each tool's skills and Claude Code's plugin records, starter, project | nothing in a project; its result per tool for the home page (`~/.jairus/doctor.json`) | `bin/doctor --probe`, `bin/doctor --mcp`, one MCP read per server |
+| `init` | intent | mode, the one-question-at-a-time interview, Gate F1; scaffolds `.jairus/` (`jairus.json`, journal, placeholder backlog) | — (invokes `board`) | templates, the local starter's path and sha | `.jairus/INTENT.md`, `.jairus/jairus.json`, `.jairus/journal.md`, `.jairus/product-backlog.json` (placeholder), the tool's MCP config | `bin/check-intent`, `bin/doctor --scope plugin`, `bin/state`, `bin/make-backlog --placeholder`, `bin/mcp-config` |
 | `board` | the backlog plan | reads the intent and the placeholder, adds the feature cards after the reserved ones in dependency order, Gate 2; offers an `upgrade` card when the starter has moved past the pin | `planner` (QA only) | `.jairus/INTENT.md`, the placeholder, the starter's HEAD | `.jairus/product-backlog.json` · GitHub Project | `bin/make-backlog`, `bin/backlog`, `bin/validate-backlog`, `bin/state` |
-| `ship` | run the next card | the first unblocked card in order: `bootstrap` (starter in place, prerequisites, build proof, empty env files, pin and zones) and `environment` (Neon via MCP, env values with the human); cards for Phase 2 are named, not run; a defect in the starter becomes a `starter-gap` card | — | `.jairus/jairus.json`, the backlog | the starter copy, `.claude/settings.json`, env files, `.jairus/prelive.json`, `.mcp.json`; card moves | `bin/copy-starter`, `bin/doctor --scope starter`, `bin/starter-requirements`, `bin/env-set`, `bin/prelive`, `bin/state`, `bin/backlog`, the starter's own commands; neon MCP |
+| `ship` | run the next card | the first unblocked card in order: `bootstrap` (starter in place, prerequisites, build proof, env files and pre-live items, pin and zones) and `environment` (Neon via MCP, env values with the human); cards that need the planned build commands are named, not run; a defect in the starter becomes a `starter-gap` card | — | `.jairus/jairus.json`, the backlog | the starter copy, `.claude/settings.json`, the git hooks, env files, `.jairus/prelive.json`, the tool's MCP config; card moves | `bin/copy-starter`, `bin/team-settings`, `bin/env-defer`, `bin/git-hooks`, `bin/mcp-config`, `bin/doctor --scope starter`, `bin/starter-requirements`, `bin/env-set`, `bin/prelive`, `bin/state`, `bin/backlog`, the starter's own commands; neon MCP |
+| `dashboard` | the status page | rendering `.jairus/dashboard.html` from the state files and opening it; read only | — | `.jairus/` | `.jairus/dashboard.html` (also rebuilt by every state write) | `bin/dashboard` |
 
 **Verification checklist (live, in a fresh empty workspace, DEV first):**
 1. `doctor` prints ✓/✗ with the exact fix for the plugin's needs and the starter's declared requirements, and the env checklist.
 2. `init`: mode → interview → `check-intent --final` passes → Gate F1 → `.jairus/` seeded, nothing else created.
 3. `board`: Gate 2 → `validate-backlog` passes with the reserved cards first and every feature depending on `bootstrap` and `branding`.
-4. `ship` (card `bootstrap`): Gate F2 → starter copied in place → pin and zones recorded → seed commit → `doctor --scope starter` → the starter's install and core gate green → empty env files and pre-live items → Gate F-VERIFY (scope `skeleton`) → `bootstrap` Done.
+4. `ship` (card `bootstrap`): Gate F2 → starter copied in place → pin and zones recorded → seed commit → `doctor --scope starter` → the starter's install and core gate green → env files and pre-live items (`bin/env-defer`) → Gate F-VERIFY (scope `skeleton`) → `bootstrap` Done.
 5. `ship` (card `environment`, after you fill the env files): Neon project via MCP; the starter's setup command green, a second run changes nothing; both apps start, the seeded admin signs in, `verify-rls` exit 0.
-6. QA variant (Phase 3): template repo, protection, GitHub Project created from a DEV backlog.
+6. QA variant: template repo, protection, the GitHub Project from the planner.
+7. In each other supported tool, once: `node bin/jairus.mjs init --agent <tool>`, restart, then steps 1–4 there; the questions
+   arrive as numbered options and `/jairus:dashboard`'s page matches what Claude Code shows.
 
 Automated proof: `node scripts/test-bin.mjs` (intent parsing and checks, backlog creation and validation, the local
-copy with kept seed files and the root `jairus.json`, doctor including the core registry, the state tool).
+copy with kept seed files and the root `jairus.json`, doctor including the core registry, the state tool),
+`node scripts/test-dashboard.mjs` (the status page: its model, escaping, rebuild on every write) and
+`node scripts/test-install.mjs` (the jairus command: init, update, uninstall, the Claude Code plugin through a stand-in `claude`, the rendered skills, each tool's MCP config, the secret scan blocking a
+real commit).
 `node scripts/check-starter-refs.mjs` checks every starter path named in the rules against a starter checkout.
-
-#### Phase 2 — Build
-
-| Command | Role | Owns (only) | Agent | Gates | Reads | Writes | Toolchain |
-|---|---|---|---|---|---|---|---|
-| `extend` | scaffold a plugin | `plugins/<id>/` skeleton and its wiring, nothing else | `extender` | P (branch, QA) | `plugins/README`, plugin-kit README | plugin scaffold, `branding/src/features.ts`, plugin lists, app `package.json` | pnpm, git |
-| `design` | design one feature | PRD, DESIGN, ADR and `spec.json` (ACs, Extension plan, entry points) | `designer`, `reviewer` | 3 | the card, project docs, neon (read-only) | `.jairus/features/<f>/` | neon MCP (read), templates |
-| `develop` | implement one feature | branch, code inside the plugin, schema gate | `developer` | 4, 5, P (branch, QA) | design artifacts | `plugins/<id>/**`, `branding/**`, route files, commits | pnpm (`gate:core`, `db:setup`), git |
-| `review` | review and merge | scored review, zone check, merge | `reviewer`, `developer` (fix) | 6 | the branch diff | merge (control files only) | pnpm `gate:core`, git; QA: PR, CI `validate` |
-
-**Verification:** scaffold a plugin in a demo product; take one feature through design, develop and
-review in DEV; the zone check (`jairus check`) passes; a plugin table passes `db:setup` and
-`verify-rls`; a deliberate core edit is rejected at review.
-
-#### Phase 3 — Release & guide
-
-| Command | Role | Owns (only) | Agent | Gates | Toolchain |
-|---|---|---|---|---|---|
-| `deploy` | release | DEV: publish (create repo, initial push, mode → qa). QA: staging then production | `deployer` (QA) | P (initial), 7, 8 | git, gh; QA: vercel, neon, the starter's release path (**blocked until the starter ships one**) |
-| `ship` | sequencer | the order of the feature loop; `--plan` dry run | — (invokes the stages, incl. `extend` when a plugin is missing) | those of the stages | `bin/validate-backlog --unblocked` |
-| `help` | documentation | generated reference | — | — | — |
-
-Plugin-wide closing work: drift check and its forbidden strings, README, the first release version.
-`help` is generated from the command files at run time.
-
-**Verification:** `ship --plan` and a full DEV loop over a multi-feature backlog; Gate P (initial)
-on a scratch repo; `help` generated from the command files; `claude plugin validate` strict.
 
 ### Agents
 
-| Agent | Phase | Model class | Job |
-|---|---|---|---|
-| `planner` | 1 (QA) | Haiku | GitHub backlog CRUD from a plan |
-| `extender` | 2 | Sonnet | scaffold a plugin per `plugins/README.md` |
-| `designer` | 2 | Opus-class | the four design artifacts (PRD, DESIGN, ADR, `spec.json`) |
-| `reviewer` | 2 | read-only scorer | design and code scoring, zone check |
-| `developer` | 2 | Sonnet | implementation and fixes inside the plugin |
-| `deployer` | 3 (QA) | Haiku/Sonnet | staging and production release |
+| Agent | Model class | Job |
+|---|---|---|
+| `planner` | Haiku | the GitHub backlog from the approved plan (QA) |
 
 Agents return structured JSON; only commands present gates, move cards and write control files.
+
+### Planned
+
+The Build and Release phases add the commands that take each feature card through design, develop, review and
+release, with gates 3 to 8 and P. They are not in this build; the card stages and gate ids already exist so the
+board and the pages can show where a card will go next.
 
 ---
 
@@ -350,25 +475,31 @@ Agents return structured JSON; only commands present gates, move cards and write
 
 The layout is in *Repository structure* at the top of this page.
 
-README files are the only documentation: this one, and `phase-2-3/README.md` for the parked drafts.
+README files are the only documentation.
 Claude Code copies the whole repo into its plugin cache on install; the maintainer checks in
-`scripts/` ship too and are inert. Plugin files refer to each other with `${CLAUDE_PLUGIN_ROOT}/…`, never relative paths.
+`scripts/` ship too and are inert. Plugin files are written in Claude Code's form and refer to each other with
+`${CLAUDE_PLUGIN_ROOT}/…`, never relative paths; for the other tools the installer rewrites exactly that root (to the kit),
+`/jairus:<command>` (to `/jairus-<command>`), `$ARGUMENTS` and the skill frontmatter (`bin/lib/install.mjs`), so there is one
+source and no copy to keep in step. **Tool-neutral wording:** a skill, agent or rule names a Claude Code-only mechanism
+(AskUserQuestion, the Skill tool, `/mcp`, `mcp__*` names) only beside the way that works in every tool, marked
+"(Claude Code: …)"; the drift check enforces it. **Supporting a new tool**, or following a tool that moved a folder, is a
+row in `bin/lib/tools.mjs`.
 
 **Two kinds of work.** *Build a product*: run `/jairus:*` in an empty product workspace; output goes
-into that project, never into this repo. *Edit the harness*: change files here and `/reload-plugins`;
+into that project, never into this repo. *Edit the harness*: change files here and, in Claude Code, `/reload-plugins`;
 do not enable the plugin while editing it (you would run the cached copy), load it with
-`claude --plugin-dir .` instead.
+`claude --plugin-dir .` instead. In another tool, run `node bin/jairus.mjs update` from this clone after each change.
 
 **Single owners** (state a fact once, link everywhere else):
 
 - `rules/modes.md` — DEV/QA and the starter-source and backlog backends
 - `rules/state-model.md` — the `.jairus/` folder, stages, backlog shape, journal
-- `rules/transitions.md` — card moves, control-file writes, dependency unlock, commit points
-- `rules/gates.md` — gate format and registry, Gate P, build checks, fix-loop, caps
-- `rules/preflight.md` — connectivity, foundation-green, resume + version check
+- `rules/transitions.md` — card moves, control-file writes, dependency unlock, commits
+- `rules/gates.md` — gate format and registry, build checks, caps
+- `rules/preflight.md` — connectivity, resume + version check
 - `rules/foundation.md` (F-steps) · `rules/intent-schema.md` · `rules/pipeline.md` (dispatcher, CRAFT envelope, stage contracts)
 - `rules/starter-contract.md` — every fact about the starter: zones, plugins, env, commands
-- `rules/design-workflow.md` · `rules/development.md` · `rules/quality-gate.md` · `rules/security.md`
+- `rules/delegation.md` (who does what) · `rules/mcp-usage.md` · `rules/security.md`
 
 Only **commands** write `.jairus/jairus.json`, `.jairus/product-backlog.json` and `.jairus/journal.md`
 and move cards; agents return structured results. Agent `tools:` list bare tool names and
@@ -377,19 +508,45 @@ and move cards; agents return structured results. Agent `tools:` list bare tool 
 **Checks** (run them before committing; there is no CI yet):
 
 ```
-node scripts/check-drift.mjs          # stale strings, frontmatter, counts, manifests, hooks, links
+node scripts/check-drift.mjs          # stale strings, frontmatter, counts, manifests, links, tool-neutral wording
 node scripts/test-bin.mjs             # tests of bin/ (intent, backlog, local starter copy)
+node scripts/test-dashboard.mjs       # the status page
+node scripts/test-install.mjs         # the jairus command, per-tool MCP config, the git-hook secret scan
+node scripts/test-doctor.mjs && node scripts/test-state.mjs && node scripts/test-requirements.mjs
+node --test scripts/test-health.mjs   # doctor across tools: copies, versions, the tool, projects, the MCP phases
 node scripts/check-starter-refs.mjs   # starter paths named in the plugin exist in ../jairus-starter HEAD (local only)
 claude plugin validate . --strict     # the plugin and the marketplace
 ```
 
 Bump the version with every change set that should reach installed copies, because Claude Code updates an
 installed plugin only when the version changes: `node scripts/bump-version.mjs patch|minor|major` (patch for fixes
-and docs, minor for new capability) writes `plugin.json`, the README heading and its Version line; the drift
-check fails if they disagree. The version stays `0.x` until all three phases are verified.
+and docs, minor for new capability) writes `plugin.json`, `package.json`, the README heading and its Version line; the drift
+check fails if they disagree. The version stays `0.x` until the first release.
 
 **Non-negotiables.** Never skip a 🚦 gate. The starter's core is read only for every agent: a feature
-is a plugin, a gap is an extension request. Never write code before Gate 3, push before Gate P, or
-release to production before Gate 8. Never commit secrets or `.env*` files. Docs never hand-count
+is a plugin, a gap is a `starter-gap` card. Nothing is pushed or released without its gate. Never commit secrets or `.env*` files. Docs never hand-count
 parts (commands, agents, skills, rules) and never copy tables owned by a rules file. No retired names
 or paths; the drift check lists the forbidden strings.
+
+### Verifying across tools
+
+Before a version is released, each line below passes. **Script** means one of the checks above covers it; **by hand**
+means a person runs it in that tool and compares the output with the expected result.
+
+| # | Case | Claude Code | Copilot (VS Code, CLI) | Codex | Antigravity | Cursor | Expected |
+|---|---|---|---|---|---|---|---|
+| 1 | `npx jairus@latest init` finds the tool and installs it | script + by hand | script + by hand | script + by hand | script | script | the tool is listed with its commands' folder; `init` ends with doctor's `VERDICT` |
+| 2 | after a restart, the commands are listed | by hand | by hand | by hand | by hand | by hand | `/jairus:help` or `jairus-help` answers |
+| 3 | doctor outside a project | by hand | by hand | by hand | by hand | by hand | `PROBE none`, then sections, `VERDICT`, `NEXT /jairus:init …`; the skill adds nothing of its own |
+| 4 | doctor names the tool | automatic (`CLAUDECODE`) | `--tool copilot` | `--tool codex` | `--tool antigravity` | `--tool cursor` | the *This tool* section names it |
+| 5 | doctor inside a project, MCP signed in, then signed out | by hand | by hand | by hand | by hand | by hand | `PASS neon — reached`, then `FAIL neon — not reached` with this tool's sign-in step |
+| 6 | a stale install (`~/.jairus/install.json` an older version) | script | script | script | script | script | `WARN install record` with `npx jairus@latest update` |
+| 7 | Claude Code's plugin behind its source | script + by hand | — | — | — | — | `WARN Claude Code plugin` with the `claude plugin update` line |
+| 8 | MCP config written for the tool | script | script (both files) | script | script | script | `mcp --check` passes; doctor's *This project* passes |
+| 9 | switch tools mid-project: init and board in one, ship in another | by hand: any two tools, both orders | | | | | the second tool resumes at the recorded next action; the home page shows both tools' doctor results |
+| 10 | `init → board → ship` (bootstrap card) end to end | by hand | by hand | by hand | when installed | when installed | the card reaches Done; the status page shows it |
+| 11 | `npx jairus@latest uninstall` | script | script | script | script | script | everything in `install.json` is removed; nothing else is touched |
+
+"Script" lines run in `scripts/test-install.mjs`, `scripts/test-health.mjs` and `scripts/test-dashboard.mjs` with a
+stand-in home folder. A tool that is not installed on the release machine is verified by script only, and the release
+notes say so.
