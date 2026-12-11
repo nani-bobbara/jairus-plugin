@@ -6,6 +6,8 @@
 //   node backlog.mjs <file> gap <title> --evidence <text>   add a starter-gap card (a defect in the starter's own code)
 // Every write is validated first. Exit 0 ok · 1 refused · 2 misused.
 import fs from 'node:fs';
+import path from 'node:path';
+import { refresh } from './lib/pages.mjs';
 import { addGap, addUpgrade, checkBacklog, moveCard, nextCard } from './lib/jairus.mjs';
 
 const [file, op, ...rest] = process.argv.slice(2);
@@ -27,5 +29,6 @@ try {
   const tmp = `${file}.tmp`;
   fs.writeFileSync(tmp, `${JSON.stringify(backlog, null, 2)}\n`);
   fs.renameSync(tmp, file);
+  refresh(path.dirname(path.resolve(file)));
   console.log(`${op} ok`);
 } catch (e) { console.log(`FAIL ${e.message}`); process.exit(1); }

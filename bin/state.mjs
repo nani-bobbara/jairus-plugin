@@ -6,8 +6,10 @@
 //   node state.mjs <.jairus dir> foundation [--status pending|green] [--scope <scope>]
 //   node state.mjs <.jairus dir> journal --command <cmd> --event <text> [--card <name>] [--next <text>]
 //   node state.mjs <.jairus dir> show [--json]
-// Paths are stored with forward slashes. Writes are atomic. Exit 0 ok · 1 refused · 2 misused.
+// Paths are stored with forward slashes. Writes are atomic, and each one regenerates the status page
+// (.jairus/dashboard.html, bin/dashboard.mjs). Exit 0 ok · 1 refused · 2 misused.
 import fs from 'node:fs';
+import { refresh } from './lib/pages.mjs';
 import { appendJournal, load, save, setFoundation, setNext, setStarter, setStep, stateFiles, status } from './lib/state.mjs';
 
 const [dir, op, ...rest] = process.argv.slice(2);
@@ -21,6 +23,7 @@ const f = stateFiles(dir);
 try {
   if (op === 'journal') {
     appendJournal(f.journal, { command: opt('--command'), card: opt('--card'), event: opt('--event'), next: opt('--next') });
+    refresh(dir);
     console.log('journal updated');
   } else if (op === 'show') {
     const j = load(f.json);
@@ -34,6 +37,7 @@ try {
       for (const b of s.workflow.blockers ?? []) console.log(`blocker: ${b}`);
       if (s.backlog) console.log(`backlog: ${s.backlog.status} · ${s.backlog.cards} cards · unblocked: ${s.backlog.unblocked.join(', ') || 'none'}`);
       for (const n of s.notes) console.log(`note: ${n}`);
+      if (fs.existsSync(`${dir}/dashboard.html`)) console.log(`dashboard: ${dir}/dashboard.html (open it in a browser; it updates itself)`);
     }
   } else {
     const j = load(f.json);
@@ -43,6 +47,7 @@ try {
     else if (op === 'foundation') setFoundation(j, { status: opt('--status'), scope: opt('--scope') });
     else usage();
     save(f.json, j);
+    refresh(dir);
     console.log(`${op} recorded`);
   }
 } catch (e) { console.log(`FAIL ${e.message}`); process.exit(1); }

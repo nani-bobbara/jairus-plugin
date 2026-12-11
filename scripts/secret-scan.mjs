@@ -1,7 +1,10 @@
 #!/usr/bin/env node
-// PreToolUse hook: block git commit/push when the changes about to be recorded or pushed contain likely secrets.
-// Fails open: any internal error exits 0 with a note on stderr.
-import { readFileSync } from 'node:fs';
+// Git hook: block a commit or a push whose changes contain likely secrets. bin/git-hooks.mjs installs it into a
+// product's .git/hooks (as jairus-secret-scan.mjs, called by the pre-commit and pre-push hooks), so it guards every
+// commit, whichever AI tool or terminal makes it.
+//   node secret-scan.mjs pre-commit   scans the staged changes
+//   node secret-scan.mjs pre-push     scans the commits about to be pushed
+// Exit 1 blocks; a value is never printed. Fails open: any internal error exits 0 with a note on stderr.
 import { spawnSync } from 'node:child_process';
 
 const PATTERNS = [
@@ -13,7 +16,8 @@ const PATTERNS = [
   ['GitHub token', /\bgh[pousr]_[A-Za-z0-9]{20,}/],
   ['GitHub fine-grained token', /github_pat_[A-Za-z0-9_]{20,}/],
   ['private key header', /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/],
-  ['Neon Postgres connection string with credentials', /postgres(ql)?:\/\/[^\s:@/]+:[^\s@/]+@[^\s/]*neon/],
+  // A documented placeholder (`user:<PASSWORD>@…`, `${VAR}`) is not a credential: a password holding < > { } $ is skipped.
+  ['Neon Postgres connection string with credentials', /postgres(ql)?:\/\/[^\s:@/]+:(?![^\s@/]*[<>{}$])[^\s@/]+@[^\s/]*neon/],
 ];
 const ENV_FILE = /(^|\/)\.env(\.[^/]*)?$/;
 const ENV_EXAMPLE = /(^|\/)\.env\.example$/;
@@ -48,22 +52,18 @@ function scanDiff(diff, hits) {
 }
 
 try {
-  let evt = {};
-  try {
-    evt = JSON.parse(readFileSync(0, 'utf8') || '{}');
-  } catch {
+  const mode = process.argv[2] ?? 'pre-commit';
+  if (!['pre-commit', 'pre-push'].includes(mode)) {
+    process.stderr.write('usage: secret-scan.mjs pre-commit|pre-push\n');
     process.exit(0);
   }
-  const command = evt && evt.tool_input && evt.tool_input.command;
-  if (typeof command !== 'string' || !/\bgit\s+(commit|push)\b/.test(command)) process.exit(0);
-
-  const cwd = typeof evt.cwd === 'string' && evt.cwd ? evt.cwd : process.cwd();
+  const cwd = process.cwd();
   const hits = new Set();
 
-  checkNames(git(['diff', '--cached', '--name-only'], cwd), hits, 'staged');
-  scanDiff(git(['diff', '--cached', '--no-color'], cwd), hits);
-
-  if (/\bgit\s+push\b/.test(command)) {
+  if (mode === 'pre-commit') {
+    checkNames(git(['diff', '--cached', '--name-only'], cwd), hits, 'staged');
+    scanDiff(git(['diff', '--cached', '--no-color'], cwd), hits);
+  } else {
     const up = spawnSync('git', ['rev-parse', '--abbrev-ref', '@{upstream}'], { cwd, encoding: 'utf8' });
     if (up.status === 0) {
       checkNames(git(['diff', '--name-only', '@{upstream}..HEAD'], cwd), hits, 'in pushed commits');
@@ -78,14 +78,14 @@ try {
 
   if (hits.size > 0) {
     process.stderr.write(
-      'BLOCKED: possible secret(s) detected (values masked):\n' +
+      'BLOCKED by the jairus secret scan: possible secret(s) detected (values masked):\n' +
         [...hits].map((h) => `  - ${h}: ****`).join('\n') +
-        '\nRemove or unstage the sensitive content (rewrite unpushed commits if needed), then retry.\n',
+        '\nRemove or unstage the sensitive content (rewrite unpushed commits if needed), then retry. Do not bypass it with --no-verify.\n',
     );
-    process.exit(2);
+    process.exit(1);
   }
   process.exit(0);
 } catch (err) {
-  process.stderr.write(`secret-scan hook error (ignored): ${err && err.message ? err.message : err}\n`);
+  process.stderr.write(`secret-scan error (ignored): ${err && err.message ? err.message : err}\n`);
   process.exit(0);
 }

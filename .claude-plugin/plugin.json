@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin.json",
   "name": "jairus",
-  "version": "0.4.1",
-  "description": "Agentic micro-SaaS control plane for Claude Code: an interview-built INTENT.md, an ordered product backlog, and a project created from the jairus-starter template (starter in place, build proven, environment set up with you in the loop), tracked in .jairus/ so any session can resume. Every domain feature is a plugin on the closed starter core; the design, build and release commands arrive phase by phase. DEV builds locally; QA is GitHub-backed.",
+  "version": "0.8.0",
+  "description": "Agentic micro-SaaS control plane for any AI coding tool (Claude Code, GitHub Copilot, OpenAI Codex, Cursor, Google Antigravity): an interview-built INTENT.md, an ordered product backlog, and a project created from the jairus-starter template (starter in place, build proven, environment set up with you in the loop), tracked in .jairus/ so any session, in any tool, can resume, and shown on a live status page anyone on the team can read. Every domain feature is a plugin on the closed starter core; the design, build and release commands arrive phase by phase. DEV builds locally; QA is GitHub-backed.",
   "author": {
     "name": "Jairus"
   },
@@ -18,6 +18,12 @@
     "starter-template",
     "plugins",
     "pipeline",
-    "agentic"
+    "agentic",
+    "agent-skills",
+    "claude-code",
+    "copilot",
+    "codex",
+    "cursor",
+    "antigravity"
   ]
 }

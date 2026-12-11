@@ -16,8 +16,8 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'jairus-test-'));
 
 const INTENT = (features) => `---
 schema_version: "3.0"
-project_name: acme-notes          # a comment
-display_name: "Acme Notes"
+project_name: jairus-notes          # a comment
+display_name: "Jairus Notes"
 one_liner: Notes for teams
 status: draft
 mode: dev
@@ -233,7 +233,97 @@ test('CLI: copy-starter in place keeps the seed files and refuses foreign conten
   assert.equal(bin('copy-starter.mjs', '--starter', starter, '--dest', busy, '--keep', keep).status, 1);
 });
 
-import './test-feature.mjs';
 import './test-doctor.mjs';
+import './test-health.mjs';
 import './test-requirements.mjs';
 import './test-state.mjs';
+import { mkdtempSync as isolatedTmp } from 'node:fs';
+import { tmpdir as isolatedRoot } from 'node:os';
+// keep every page and project list the tests generate off the real ~/.jairus
+process.env.JAIRUS_HOME = isolatedTmp(`${isolatedRoot()}/jairus-home-`);
+process.env.CLAUDE_CONFIG_DIR ??= isolatedTmp(`${isolatedRoot()}/jairus-claude-`); // no real Claude Code plugin record
+
+test('CLI: team-settings — DEV writes the permissions without a marketplace entry and records one pre-live item; QA adds the entry', () => {
+  const dir = tmp();
+  const home = tmp();
+  const env = { ...process.env, HOME: home, USERPROFILE: home, JAIRUS_PLUGIN_REPO: '' };
+  const run = (...a) => spawnSync(process.execPath, [path.join(root, 'bin', 'team-settings.mjs'), ...a], { encoding: 'utf8', cwd: dir, env });
+  fs.mkdirSync(path.join(dir, '.jairus'));
+  fs.writeFileSync(path.join(dir, '.jairus', 'prelive.json'), `${JSON.stringify({ schema: 1, items: [] })}\n`);
+  const read = () => JSON.parse(fs.readFileSync(path.join(dir, '.claude', 'settings.json'), 'utf8'));
+  const prelive = () => JSON.parse(fs.readFileSync(path.join(dir, '.jairus', 'prelive.json'), 'utf8')).items;
+
+  let r = run('--mode', 'dev');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  let s = read();
+  assert.equal(s.extraKnownMarketplaces, undefined);
+  assert.equal(s._comment, undefined);
+  assert.ok(s.permissions.deny.includes('Read(**/.env.local)'));
+  assert.equal(prelive().length, 1);
+  assert.deepEqual([prelive()[0].kind, prelive()[0].before], ['decision', 'qa']);
+  run('--mode', 'dev');
+  assert.equal(prelive().length, 1, 'a rerun adds no second item');
+
+  r = run('--mode', 'qa', '--repo', 'C:\\Sandbox\\jairus-plugin');
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /local path/);
+
+  // Claude Code's record of a local-folder marketplace resolves through that folder's git origin.
+  const checkout = tmp();
+  spawnSync('git', ['init', '-q', checkout]);
+  spawnSync('git', ['-C', checkout, 'remote', 'add', 'origin', 'https://github.com/example/jairus-plugin.git']);
+  fs.mkdirSync(path.join(home, '.claude', 'plugins'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.claude', 'plugins', 'known_marketplaces.json'), JSON.stringify({ 'jairus-plugin': { source: { source: 'directory', path: checkout } } }));
+  s.permissions.allow.push('Bash(make *)');
+  fs.writeFileSync(path.join(dir, '.claude', 'settings.json'), JSON.stringify(s));
+  r = run('--mode', 'qa');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  s = read();
+  assert.equal(s.extraKnownMarketplaces['jairus-plugin'].source.url, 'https://github.com/example/jairus-plugin.git');
+  assert.ok(s.permissions.allow.includes('Bash(make *)'), 'an existing file keeps its other keys');
+
+  // A GitHub marketplace record is used as is, in a fresh product.
+  fs.writeFileSync(path.join(home, '.claude', 'plugins', 'known_marketplaces.json'), JSON.stringify({ 'jairus-plugin': { source: { source: 'github', repo: 'example/jairus-plugin' } } }));
+  fs.rmSync(path.join(dir, '.claude'), { recursive: true });
+  r = run('--mode', 'qa');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(read().extraKnownMarketplaces['jairus-plugin'].source.url, 'https://github.com/example/jairus-plugin.git');
+  assert.equal(run('--mode', 'prod').status, 2);
+});
+
+test('CLI: env-defer — creates missing env files, DEV Stripe placeholders, one pre-live item per required section, closes them on a re-run', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'p' }));
+  const example = (app, text) => { fs.mkdirSync(path.join(dir, 'apps', app), { recursive: true }); fs.writeFileSync(path.join(dir, 'apps', app, '.env.example'), text); };
+  example('portal', [
+    '# ── Database ─────────────', 'DATABASE_URL=',
+    '# ── Billing (Stripe; a sandbox outside production) ─────────────', 'STRIPE_SECRET_KEY=', 'STRIPE_WEBHOOK_SECRET=', 'STRIPE_PRICE_PRO=',
+    '# ── Email (Resend; optional locally) ─────────────', 'RESEND_API_KEY=', '',
+  ].join('\n'));
+  fs.mkdirSync(path.join(dir, '.jairus'));
+  fs.mkdirSync(path.join(dir, 'apps', 'cli'));
+  fs.writeFileSync(path.join(dir, 'apps', 'cli', '.env.example'), '# ── Target ─────────────\nTARGET_ENV=development\n');
+  fs.writeFileSync(path.join(dir, 'apps', 'cli', '.env.local'), 'TARGET_ENV=development\nKEEP=1\n');
+  const run = () => spawnSync(process.execPath, [path.join(root, 'bin', 'env-defer.mjs'), dir, '--mode', 'dev'], { encoding: 'utf8' });
+  const items = () => JSON.parse(fs.readFileSync(path.join(dir, '.jairus', 'prelive.json'), 'utf8')).items;
+  const env = () => fs.readFileSync(path.join(dir, 'apps', 'portal', '.env.local'), 'utf8');
+
+  let r = run();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(fs.readFileSync(path.join(dir, 'apps', 'cli', '.env.local'), 'utf8'), /KEEP=1/, 'an existing env file is never overwritten');
+  assert.match(env(), /^STRIPE_SECRET_KEY=sk_test_/m);
+  assert.match(env(), /^STRIPE_WEBHOOK_SECRET=whsec_/m);
+  assert.match(env(), /^STRIPE_PRICE_PRO=price_/m);
+  assert.match(env(), /^RESEND_API_KEY=$/m, 'an optional section is left alone');
+  const open = items().filter((i) => i.status === 'open');
+  assert.deepEqual(open.map((i) => [i.what.split(':')[0], i.before]), [['portal · Database', 'develop'], ['portal · Billing (Stripe; a sandbox outside production)', 'qa']]);
+
+  // The human places the database URL and the Stripe key; a re-run closes or narrows the items and adds none.
+  fs.writeFileSync(path.join(dir, 'apps', 'portal', '.env.local'), env().replace(/^DATABASE_URL=$/m, 'DATABASE_URL=postgres://x').replace(/^STRIPE_SECRET_KEY=.*$/m, 'STRIPE_SECRET_KEY=sk_test_real'));
+  r = run();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(items().length, 2);
+  assert.equal(items()[0].status, 'done');
+  assert.match(items()[1].what, /STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO$/);
+  assert.ok(!r.stdout.includes('postgres://x') && !r.stdout.includes('sk_test_real'), 'no value is printed');
+});

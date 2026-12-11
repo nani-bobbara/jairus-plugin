@@ -7,19 +7,23 @@ import path from 'node:path';
 
 const VAR = /^([A-Z][A-Z0-9_]*)=(.*)$/;
 const GENERATABLE = /openssl rand|random|generate/i;
+/** A section the starter's own header calls optional ("Email (Resend; optional locally)"): never asked, never deferred. */
+const OPTIONAL = /\boptional\b/i;
+/** A variable its own comment says to leave blank locally ("Leave it blank locally … Required in production"): optional in DEV only. */
+const LOCAL_OPTIONAL = /leave (?:it )?blank locally|optional locally/i;
 
 /** Parse .env.example into sections of variables with the starter's own comments and consumer tags. */
 export function parseEnvExample(text) {
   const lines = text.split(/\r?\n/);
   const envFiles = [...new Set(lines.slice(0, 8).join('\n').match(/[A-Za-z0-9_./-]*\.env(?:\.local)?\b/g) ?? [])].filter((f) => f.includes('/'));
   const sections = [];
-  let section = { name: '(general)', consumers: '', vars: [] };
+  let section = { name: '(general)', consumers: '', optional: false, vars: [] };
   let comments = [];
   const flush = () => { if (section.vars.length) sections.push(section); };
   for (const raw of lines) {
     const line = raw.trimEnd();
     const header = /^#\s*──\s*(.+?)\s*─{2,}\s*(.*)$/.exec(line);
-    if (header) { flush(); section = { name: header[1].trim(), consumers: header[2].trim(), vars: [] }; comments = []; continue; }
+    if (header) { flush(); section = { name: header[1].trim(), consumers: header[2].trim(), optional: OPTIONAL.test(header[1]), vars: [] }; comments = []; continue; }
     if (line.startsWith('#')) { comments.push(line.replace(/^#\s?/, '')); continue; }
     const v = VAR.exec(line);
     if (v) {
@@ -27,7 +31,7 @@ export function parseEnvExample(text) {
       const tail = /\S\s{2,}(\S.*)$/.exec(last);
       const consumers = tail ? tail[1].trim() : section.consumers;
       const comment = comments.map((c) => c.replace(/\s{2,}\S.*$/, '').trim()).filter(Boolean).join(' ');
-      section.vars.push({ name: v[1], comment, consumers, generatable: GENERATABLE.test(comments.join(' ')) });
+      section.vars.push({ name: v[1], comment, consumers, generatable: GENERATABLE.test(comments.join(' ')), optional: section.optional, localOptional: !section.optional && LOCAL_OPTIONAL.test(comments.join(' ')) });
       comments = [];
       continue;
     }
@@ -104,7 +108,7 @@ export function minVersion(range) {
   return m ? [Number(m[1]), Number(m[2] ?? 0)] : null;
 }
 
-/** Which variables are set, by name only: each counts only in the env files of its own example (an app's variable
+/** Which variables are set, by name only (`missing`: the required ones still empty; `optionalEmpty`: the rest): each counts only in the env files of its own example (an app's variable
  *  in that app's `.env.local`). Env files are read for `KEY=value` lines; values are discarded. A missing variable
  *  from an app's example is named `<app>:<NAME>`. */
 export function envStatus(dir, req, fsImpl = fs) {
@@ -126,5 +130,7 @@ export function envStatus(dir, req, fsImpl = fs) {
     ...v,
     setIn: (setIn.get(v.name) ?? []).filter((f) => (s.envFiles ?? req.envFiles).includes(f)),
   })));
-  return { files, variables, missing: variables.filter((v) => v.setIn.length === 0).map((v) => (v.app ? `${v.app}:${v.name}` : v.name)) };
+  const named = (v) => (v.app ? `${v.app}:${v.name}` : v.name);
+  const empty = variables.filter((v) => v.setIn.length === 0);
+  return { files, variables, missing: empty.filter((v) => !v.optional).map(named), optionalEmpty: empty.filter((v) => v.optional).map(named) };
 }

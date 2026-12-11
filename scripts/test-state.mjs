@@ -8,6 +8,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { journalLine, normalizePath, setNext, setStarter, setStep, status } from '../bin/lib/state.mjs';
 import { placeholderBacklog } from '../bin/lib/jairus.mjs';
+import { mkdtempSync as isolatedTmp } from 'node:fs';
+import { tmpdir as isolatedRoot } from 'node:os';
+// keep every page and project list the tests generate off the real ~/.jairus
+process.env.JAIRUS_HOME = isolatedTmp(`${isolatedRoot()}/jairus-home-`);
+process.env.CLAUDE_CONFIG_DIR ??= isolatedTmp(`${isolatedRoot()}/jairus-claude-`); // no real Claude Code plugin record
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const template = () => JSON.parse(fs.readFileSync(path.join(root, 'templates', 'jairus.json'), 'utf8'));
@@ -73,4 +78,14 @@ test('CLI: step, next, starter, foundation, journal and show', () => {
   assert.equal(JSON.parse(state(dir, 'show', '--json').stdout).workflow.phase, 'start');
   assert.equal(state(path.join(os.tmpdir(), 'no-such-dir'), 'show').status, 1);
   assert.equal(state(dir, 'nope').status, 2);
+});
+
+test('a card in flight is progress, not a stall; only a backlog where nothing can start is flagged', () => {
+  const j = template();
+  j.workflow = { ...j.workflow, next: { command: '/jairus:design', reason: 'continue tickets' } };
+  const card = (stage, depends_on = []) => ({ stage, depends_on });
+  const inFlight = { status: 'approved', cards: { tickets: card('Design'), reports: card('Backlog', ['tickets']) } };
+  assert.ok(!status(j, inFlight).notes.some((n) => /can start/.test(n)), 'a card in Design means work is moving');
+  const stalled = { status: 'approved', cards: { a: card('Backlog', ['b']), b: card('Backlog', ['a']) } };
+  assert.ok(status(j, stalled).notes.some((n) => /no card can start/.test(n)), 'two cards waiting on each other is a stall');
 });

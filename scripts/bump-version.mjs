@@ -3,7 +3,7 @@
 //   node scripts/bump-version.mjs patch|minor|major|<x.y.z>
 // Claude Code updates an installed plugin only when its version changes, so every change set that should reach
 // installed copies bumps it: patch for fixes and docs, minor for new capability, major for a breaking change.
-// Writes .claude-plugin/plugin.json, the README heading and its Version line.
+// Writes .claude-plugin/plugin.json, package.json (the installer's npx entry), the README heading and its Version line.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +23,7 @@ const sub = (rel, re, to) => {
   fs.writeFileSync(f, text.replace(re, to));
 };
 sub('.claude-plugin/plugin.json', /"version": "[^"]+"/, `"version": "${next}"`);
+sub('package.json', /"version": "[^"]+"/, `"version": "${next}"`);
 sub('README.md', /^# jairus v\S+/m, `# jairus v${next}`);
 sub('README.md', /^> \*\*Version \S+:/m, `> **Version ${next}:`);
 console.log(`${maj}.${min}.${pat} -> ${next}`);

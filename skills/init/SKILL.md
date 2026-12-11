@@ -17,7 +17,7 @@ disable-model-invocation: true
 
 All `rules/`, `templates/` and `bin/` paths below are under `${CLAUDE_PLUGIN_ROOT}`. User context:
 "$ARGUMENTS". **Banner:** print `Jairus v<version> — init`, `version` read from
-`.claude-plugin/plugin.json` (never hardcoded). Stage contract: `rules/pipeline.md` → STAGE 0.
+`.claude-plugin/plugin.json` (never hardcoded). Stage contract: `rules/pipeline.md` → Stage contracts.
 
 ## Step 0 — Preflight
 
@@ -30,15 +30,15 @@ Checked in order:
 
 | Condition | Route |
 |---|---|
-| `.jairus/jairus.json` in the current directory | **Resume.** Run `rules/preflight.md` part C, then report state and the single next action: no backlog yet → invoke `board`; otherwise run `node ${CLAUDE_PLUGIN_ROOT}/bin/state.mjs .jairus show` and print it (the recorded current step and next action); the next action is usually `/jairus:ship`. Never re-interview unless the user explicitly asks. |
+| `.jairus/jairus.json` in the current directory | **Resume.** Run `rules/preflight.md` part B, then report state and the single next action: no backlog yet → invoke `board`; otherwise run `node ${CLAUDE_PLUGIN_ROOT}/bin/state.mjs .jairus show` and print it (the recorded current step and next action); the next action is usually `/jairus:ship`. Never re-interview unless the user explicitly asks. |
 | `.jairus/INTENT.md` with `status: bootstrapped`, no `.jairus/jairus.json` | Re-run the Gate F1 write (below), then invoke `board`. |
 | `.jairus/INTENT.md` with `status: draft` | Resume the interview from the draft (show it; ask what to confirm or change). |
-| the directory is empty, or holds only README, `.git`, `.claude/` | **NEW** → Step 2. If `.git` already has commits, tell the human ("this folder already has git history; the project will be committed on top of it") and continue only if they accept. |
+| the directory is empty, or holds only README, `.git` and AI tool folders (`.claude/`, `.agents/`, `.vscode/`, `.cursor/`, `.codex/`) | **NEW** → Step 2. If `.git` already has commits, tell the human ("this folder already has git history; the project will be committed on top of it") and continue only if they accept. |
 | anything else (an `app/`, `src/`, `package.json`, …) | **Stop.** This is not an empty workspace and adopting an existing repo is not supported (README → Not supported). Offer: create the project in a new empty directory. Never touch the existing files. |
 
 ## Step 2 — Choose the mode
 
-Ask once with AskUserQuestion (options dev, recommended, and qa), recommending DEV for building and testing the product (`rules/modes.md` has the table):
+Ask once, per `rules/gates.md` → Asking the human (options dev, recommended, and qa), recommending DEV for building and testing the product (`rules/modes.md` has the table):
 
 - **dev** — local copy of the starter, local git, `.jairus/product-backlog.json`; nothing touches GitHub, Vercel,
   Stripe or Neon until you choose to.
@@ -55,14 +55,15 @@ Run `node ${CLAUDE_PLUGIN_ROOT}/bin/doctor.mjs --mode <dev|qa> --scope plugin` (
 DEV, the local starter). **Any `FAIL` stops `init` here, before the interview:** print its `fix:` line, record
 nothing, and have the human re-run `/jairus:init` once fixed. What the starter itself needs (its runtime, package
 manager, env variables) is **not** checked here: `doctor` shows it as a heads-up at any time and the bootstrap
-card checks it against the project's copy. No MCP server is needed or written by `init`.
+card checks it against the project's copy. `init` needs no MCP server; it writes the product's server list for your tool at
+Gate F1 (below), when the mode is known.
 
 ## Step 4 — F1: the interview creates `.jairus/INTENT.md`
 
 `init` creates the file; the human never writes it by hand. Create the `.jairus/` folder, then copy
 `templates/INTENT.md` to `.jairus/INTENT.md` (`status: draft`, `mode` from Step 2).
 
-**Ask one question at a time, with the AskUserQuestion tool, never the whole list in one go.** Every question offers 2–4
+**Ask one question at a time (`rules/gates.md` → Asking the human), never the whole list in one go.** Every question offers 2–4
 concrete options built from what the human has already said ("$ARGUMENTS" and earlier answers), the recommended option
 first and marked "(Recommended)", and the human can always pick **Other** and type their own answer. After each answer,
 write it into the draft before asking the next, so a dropped session resumes from the draft. Skip any question that
@@ -91,7 +92,7 @@ Order of questions:
 7. **Key data entities** — options: the entities implied by the features, plus Other.
 8. **Which feature to build first** — options: the features that have no dependencies.
 
-A blank `description` or empty `out_of_scope` blocks design (Phase 2), so never move on from a feature without both.
+A blank `description` or empty `out_of_scope` fails Gate F1 (`check-intent.mjs --final`), so never move on from a feature without both.
 Fill the frontmatter and the prose sections. **Do not ask about databases, accounts, credentials or hosting:**
 infrastructure and environment are part of the bootstrap card and are filled in by the human later.
 Verify with `node ${CLAUDE_PLUGIN_ROOT}/bin/check-intent.mjs .jairus/INTENT.md` (structure) and, before the gate,
@@ -111,23 +112,29 @@ set `status: bootstrapped` (never written again), then scaffold `.jairus/`:
 2. Record the rest **only through the state tool**, never by hand: `node ${CLAUDE_PLUGIN_ROOT}/bin/state.mjs .jairus starter --path <starter path> --source local`
    (DEV; it stores forward slashes, so a Windows backslash is never lost), then
    `state.mjs .jairus step F0 done --ref "doctor --scope plugin"` and `state.mjs .jairus step F1 done --ref ".jairus/INTENT.md"`.
-3. Create the placeholder backlog: `node ${CLAUDE_PLUGIN_ROOT}/bin/make-backlog.mjs --placeholder --out .jairus/product-backlog.json`
+3. Write the product's MCP servers for the tool you are running in, so they are in place before any card runs:
+   `node ${CLAUDE_PLUGIN_ROOT}/bin/mcp-config.mjs --mode <dev|qa> --tool <claude|copilot|codex|antigravity|cursor> --dir .`
+   (server URLs only, no token; DEV: neon, QA: github, neon, stripe, vercel). Print its sign-in line and say: "the servers load the
+   next time you start your tool in this folder; nothing needs them until the environment card, so sign in then or now". A
+   teammate on another tool gets theirs from `npx jairus@latest init` in their clone.
+4. Create the placeholder backlog: `node ${CLAUDE_PLUGIN_ROOT}/bin/make-backlog.mjs --placeholder --out .jairus/product-backlog.json`
    (the reserved cards `bootstrap`, `environment`, `branding`; the features are added by `board`).
-4. Record where the project is: `state.mjs .jairus next --command "/jairus:board" --reason "plan the backlog from the intent" --phase start --current "intent approved"` and
+5. Record where the project is: `state.mjs .jairus next --command "/jairus:board" --reason "plan the backlog from the intent" --phase start --current "intent approved"` and
    `state.mjs .jairus journal --command init --event "Gate F1 approved, .jairus scaffolded" --next "/jairus:board"`.
 
 ## Step 5 — Hand over to board
 
-Invoke `board` with the Skill tool (`jairus:board`, no args). It reads the intent and the placeholder, presents Gate 2 and
+Continue with `board` (no arguments): in Claude Code invoke it with the Skill tool (`jairus:board`); in any other tool read
+`${CLAUDE_PLUGIN_ROOT}/skills/board/SKILL.md` and follow it here. It reads the intent and the placeholder, presents Gate 2 and
 returns control here. `init` never presents Gate 2 and never runs a card (`ship` does).
 
 ## Writes (per `rules/transitions.md`; `init` is the only writer of these rows)
 
-- Gate F1: `.jairus/INTENT.md` → `status: bootstrapped`; `.jairus/jairus.json`, `.jairus/journal.md` and the placeholder
-  `.jairus/product-backlog.json`.
+- Gate F1: `.jairus/INTENT.md` → `status: bootstrapped`; `.jairus/jairus.json`, `.jairus/journal.md`, the placeholder
+  `.jairus/product-backlog.json` and the MCP config of the tool in use (`bin/mcp-config.mjs`, URLs only).
 - Control-file writes go through `bin/state.mjs` (`jairus.json`, the journal) and `bin/make-backlog.mjs` (the backlog).
 - F0 and F1: `project.foundation.steps.<F-step>`; and the `workflow` block: the next action is `/jairus:board`.
-- Nothing else: no starter file, no `.mcp.json`, no `.claude/settings.json`, no git commit, no env file (all of that is
+- Nothing else: no starter file, no `.claude/settings.json`, no git commit, no env file (all of that is
   the bootstrap card's, run by `ship`, `rules/foundation.md`). Everything jairus keeps about the project lives in `.jairus/`
   (`rules/state-model.md`).
 
@@ -135,8 +142,8 @@ returns control here. `init` never presents Gate 2 and never runs a card (`ship`
 
 After `board` returns: print the mode, the backlog location (`.jairus/product-backlog.json` or the board URL) and
 `Next: /jairus:ship` — it runs card 1, the starter bootstrap (starter in place, prerequisites checked, build proven, empty
-env files). `/jairus:help` shows the current step and next action in any later session. Phase 2 and 3 commands are not in this
-build yet: see `phase-2-3/README.md`.
+env files). `/jairus:help` shows the current step and next action in any later session. The build and release commands are
+planned, not in this build.
 
 ## On error
 

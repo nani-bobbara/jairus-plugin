@@ -6,6 +6,8 @@
 // added (existing cards are never changed), the status becomes approved and the order is recomputed. Refuses a draft or
 // invalid intent. --dry-run prints the cards without writing. Exit 0 written · 1 refused · 2 misused.
 import fs from 'node:fs';
+import path from 'node:path';
+import { refresh } from './lib/pages.mjs';
 import { checkBacklog, checkIntent, fillBacklog, parseIntent, placeholderBacklog } from './lib/jairus.mjs';
 
 const args = process.argv.slice(2);
@@ -23,7 +25,7 @@ const show = (backlog) => {
 const finish = (backlog, label) => {
   const problems = checkBacklog(backlog);
   if (problems.length) { for (const p of problems) console.log(`FAIL ${p}`); process.exit(1); }
-  if (!args.includes('--dry-run')) fs.writeFileSync(out, `${JSON.stringify(backlog, null, 2)}\n`);
+  if (!args.includes('--dry-run')) { fs.writeFileSync(out, `${JSON.stringify(backlog, null, 2)}\n`); refresh(path.dirname(path.resolve(out))); }
   show(backlog);
   console.log(`OK ${Object.keys(backlog.cards).length} cards (${label}) → ${out}${args.includes('--dry-run') ? ' (dry run, nothing written)' : ''}`);
 };

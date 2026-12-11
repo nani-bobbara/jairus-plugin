@@ -75,6 +75,8 @@ const FORBIDDEN = [
   ['CONTRIBUTING.md'], ['ARCHITECTURE.md'], ['docs/INFRA'], ['docs/roadmap'],
   // the plugin is product-agnostic: no invented sample domain in shipped docs (the starter's docs name no product either)
   ['invoicing'], ['freelanc'], ['supabase', true], ['firebase', true],
+  // sample data and branding say Jairus
+  ['acme', true],
   // the plugin carries no vendor CLI or credential: services are reached through MCP, secrets stay with the human
   ['neonctl'], ['NEON_API_KEY'], ['VERCEL_TOKEN'], ['apps/cli/.env'],
 ];
@@ -132,7 +134,6 @@ function checkAgents() {
   const files = agentFiles();
   for (const rel of files) {
     const name = path.posix.basename(rel, '.md');
-    if (SHIPPED_AGENTS.includes(name) !== rel.startsWith(`${PLUGIN}/agents/`)) fail('phase', rel, SHIPPED_AGENTS.includes(name) ? 'a Phase 1 agent must be in agents/' : `a parked agent must stay in ${PARKED}/agents/ until its phase starts`);
     const fm = parseFrontmatter(read(rel));
     if (!fm) { fail('agent-frontmatter', rel, 'missing frontmatter'); continue; }
     for (const k of ['name', 'description', 'tools', 'model']) {
@@ -160,21 +161,16 @@ function checkAgents() {
 }
 
 // ---------- 3. command-skills ----------
-// The ten commands are skills (the documented standard for new plugin work); the rest of skills/ is knowledge.
-const COMMAND_SKILLS = ['doctor', 'init', 'board', 'extend', 'design', 'develop', 'review', 'deploy', 'ship', 'help'];
-// Phase 1 is what ships. The rest are parked in phase-2-3/ (not loaded by Claude Code) until their phase starts.
-const SHIPPED_SKILLS = ['doctor', 'init', 'board', 'ship', 'help'];
-const SHIPPED_AGENTS = ['planner'];
-const PARKED = 'phase-2-3';
-const skillPath = (name) => (SHIPPED_SKILLS.includes(name) ? `${PLUGIN}/skills/${name}/SKILL.md` : `${PLUGIN}/${PARKED}/skills/${name}/SKILL.md`);
-const agentFiles = () => [...listMd(`${PLUGIN}/agents`), ...listMd(`${PLUGIN}/${PARKED}/agents`)];
-const MODEL_INVOCATION_OFF = new Set(['init', 'doctor', 'deploy', 'ship']);
+// The commands are skills (the documented standard for new plugin work); the rest of skills/ is knowledge.
+const COMMAND_SKILLS = ['doctor', 'init', 'board', 'ship', 'help', 'dashboard'];
+const skillPath = (name) => `${PLUGIN}/skills/${name}/SKILL.md`;
+const agentFiles = () => listMd(`${PLUGIN}/agents`);
+const MODEL_INVOCATION_OFF = new Set(['init', 'doctor', 'ship']);
 function checkCommandSkills() {
-  if (exists(`${PLUGIN}/commands`)) fail('command-skills', `${PLUGIN}/commands`, 'the commands/ folder must not exist: the ten commands are skills/<name>/SKILL.md');
+  if (exists(`${PLUGIN}/commands`)) fail('command-skills', `${PLUGIN}/commands`, 'the commands/ folder must not exist: the commands are skills/<name>/SKILL.md');
   for (const name of COMMAND_SKILLS) {
     const rel = skillPath(name);
     if (!exists(rel)) { fail('command-skills', rel, 'missing'); continue; }
-    if (!SHIPPED_SKILLS.includes(name) && exists(`${PLUGIN}/skills/${name}/SKILL.md`)) fail('phase', `${PLUGIN}/skills/${name}/SKILL.md`, `${name} is parked: keep it in ${PARKED}/skills/ until its phase starts`);
     const fm = parseFrontmatter(read(rel));
     if (!fm) { fail('command-skills', rel, 'missing frontmatter'); continue; }
     for (const k of ['name', 'description', 'argument-hint', 'allowed-tools']) {
@@ -239,7 +235,7 @@ function checkDocCounts() {
 }
 
 // ---------- 6. command-skill preflight ----------
-const STAGE_COMMANDS = ['board', 'design', 'develop', 'review', 'deploy', 'ship', 'extend'];
+const STAGE_COMMANDS = ['board', 'ship'];
 function checkPreflight() {
   for (const name of STAGE_COMMANDS) {
     const rel = skillPath(name);
@@ -309,6 +305,8 @@ function checkManifests() {
       if (!m) fail('manifest', rel, `${what} not found`);
       else if (m[1] !== pj.version) fail('manifest', rel, `${what} ${m[1]} != plugin.json version ${pj.version}`);
     }
+    const pkg = readJson('package.json', 'manifest');
+    if (pkg && pkg.version !== pj.version) fail('manifest', 'package.json', `version ${pkg.version} != plugin.json version ${pj.version} (scripts/bump-version.mjs writes both)`);
   } else if (pj) {
     fail('manifest', pjRel, 'missing "version"');
   }
@@ -316,11 +314,8 @@ function checkManifests() {
 
 // ---------- 9. templates ----------
 function checkTemplates() {
-  if (!exists(`${PLUGIN}/templates/feature/spec.json`)) {
-    fail('templates', `${PLUGIN}/templates/feature/spec.json`, 'must exist');
-  }
   // Orphan guard: every template must be named (as templates/<path>) by some other plugin file, so a
-  // template nobody reads cannot linger. The feature templates are named as a folder.
+  // template nobody reads cannot linger.
   const corpus = [];
   for (const rel of walk('')) {
     if (rel.startsWith('templates/') || rel.startsWith('scripts/')) continue;
@@ -339,41 +334,12 @@ function checkTemplates() {
   collect('templates');
   for (const f of found) {
     const rel = f.replace(/^templates\//, '');
-    const named = text.includes(`templates/${rel}`) || (rel.startsWith('feature/') && text.includes('templates/feature/'));
+    const named = text.includes(`templates/${rel}`);
     if (!named) fail('templates', f, 'orphan: no plugin file names it');
   }
 }
 
-// ---------- 10. hooks ----------
-function checkHooks() {
-  const rel = `${PLUGIN}/hooks/hooks.json`;
-  const json = readJson(rel, 'hooks');
-  if (!json) return;
-  const text = read(rel);
-  const commands = [];
-  const collect = (o) => {
-    if (Array.isArray(o)) o.forEach(collect);
-    else if (o && typeof o === 'object') {
-      for (const [k, v] of Object.entries(o)) {
-        if (k === 'command' && typeof v === 'string') {
-          commands.push(Array.isArray(o.args) ? [v, ...o.args].join(' ') : v);
-        }
-        else collect(v);
-      }
-    }
-  };
-  collect(json);
-  const lineOf = (needle) => {
-    const i = text.split(/\r?\n/).findIndex((l) => l.includes(needle.slice(0, 40)));
-    return i >= 0 ? i + 1 : undefined;
-  };
-  for (const c of commands) {
-    if (!c.includes('${CLAUDE_PLUGIN_ROOT}')) fail('hooks', rel, `command lacks \${CLAUDE_PLUGIN_ROOT}: ${c}`, lineOf(c));
-    if (/\|\|\s*true/.test(c)) fail('hooks', rel, `command swallows failures with "|| true": ${c}`, lineOf(c));
-  }
-}
-
-// ---------- 11. plugin-root links + Vercel CLI usage ----------
+// ---------- 10. plugin-root links + Vercel CLI usage ----------
 // Commands link rules through ${CLAUDE_PLUGIN_ROOT}, never relative paths. `vercel link` can re-connect
 // Git, so no shipped file or doc may instruct it (deploys pass VERCEL_ORG_ID / VERCEL_PROJECT_ID instead).
 function checkLinksAndVercel() {
@@ -391,7 +357,7 @@ function checkLinksAndVercel() {
   }
 }
 
-// ---------- 12. encoding ----------
+// ---------- 11. encoding ----------
 // A PowerShell Set-Content without -Encoding double-encodes UTF-8 (â€”, â†’, Â·) and can add a BOM.
 function checkEncoding() {
   for (const rel of walk('')) {
@@ -404,8 +370,8 @@ function checkEncoding() {
   }
 }
 
-// ---------- 13. no dangling skill references ----------
-// The plugin ships only the ten command-skills; a path or `jairus:<name>` naming any other skill is stale.
+// ---------- 12. no dangling skill references ----------
+// The plugin ships only the command-skills; a path or `jairus:<name>` naming any other skill is stale.
 function checkSkillRefs() {
   const known = new Set(COMMAND_SKILLS);
   for (const rel of walk('')) {
@@ -414,6 +380,38 @@ function checkSkillRefs() {
       for (const m of line.matchAll(/(?:skills\/|jairus:)([a-z][a-z-]*)\b/g)) {
         if (!known.has(m[1]) && !/^(skills|name|SKILL)$/.test(m[1]) && !/\*/.test(line.slice(m.index, m.index + m[0].length + 2))) fail('skill-ref', rel, `names the skill "${m[1]}", which the plugin does not ship`, i + 1);
       }
+    });
+  }
+}
+
+// ---------- 13. tool-neutral wording ----------
+// The plugin runs in any AI coding tool (bin/lib/tools.mjs). In the files a tool reads at run time (skills, agents,
+// rules), a line may name a Claude Code-only mechanism only when the same line says it is Claude Code's, next to
+// the way that works everywhere. Frontmatter is exempt: it is Claude Code's format, rewritten by the installer.
+const CLAUDE_ONLY = [/AskUserQuestion/, /\bSkill tool\b/, /(^|[\s`(])\/mcp\b/, /\bclaude mcp\b/, /\/reload-plugins/, /\bclaude plugin\b/, /\bmcp__[a-z]+__/];
+function checkToolNeutral() {
+  const files = [...listMd(`${PLUGIN}/rules`), ...agentFiles(), ...COMMAND_SKILLS.map(skillPath).filter((r) => exists(r))];
+  for (const rel of files) {
+    const text = read(rel);
+    const fm = parseFrontmatter(text);
+    text.split(/\r?\n/).forEach((line, i) => {
+      if (fm && i < fm.bodyStart) return;
+      if (rel.endsWith('rules/delegation.md') && line.startsWith('| `')) return; // the agent registry mirrors agent frontmatter
+      const hit = CLAUDE_ONLY.find((re) => re.test(line));
+      if (hit && !line.includes('Claude Code')) fail('tool-neutral', rel, `names a Claude Code-only mechanism (${hit.source}) without saying so: give the way any tool does it, and the Claude Code way as "(Claude Code: …)"`, i + 1);
+    });
+  }
+}
+
+// ---------- 14. the pages spell commands per tool ----------
+// The two generated pages (bin/lib/home.mjs, bin/lib/dashboard.mjs) and the lifecycle model they draw from hold bare
+// command names; machine.mjs → spell turns one into each tool's own spelling. A written-out "/jairus:<name>" there
+// would show Copilot, Codex, Cursor and Antigravity users a command their tool does not have.
+function checkPageSpelling() {
+  for (const rel of ['bin/lib/home.mjs', 'bin/lib/dashboard.mjs', 'bin/lib/lifecycle.mjs', 'bin/lib/page.mjs', 'bin/lib/pages.mjs']) {
+    if (!exists(rel)) continue;
+    read(rel).split(/\r?\n/).forEach((line, i) => {
+      if (/\/jairus:[a-z]/.test(line)) fail('page-spelling', rel, 'writes a command the Claude Code way: keep the bare name and render it with spell() (bin/lib/machine.mjs)', i + 1);
     });
   }
 }
@@ -428,10 +426,11 @@ checkPreflight();
 checkAgentWrites();
 checkManifests();
 checkTemplates();
-checkHooks();
 checkLinksAndVercel();
 checkEncoding();
 checkSkillRefs();
+checkToolNeutral();
+checkPageSpelling();
 
 for (const v of violations) {
   if (v.hidden) continue;

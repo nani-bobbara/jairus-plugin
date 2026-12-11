@@ -172,7 +172,7 @@ export function checkIntent(intent, { final = false } = {}) {
 export const RESERVED_CARDS = {
   bootstrap: { type: 'bootstrap', depends_on: [] }, // the starter in place, proven to build
   environment: { type: 'environment', depends_on: ['bootstrap'] }, // infrastructure and env values, run when the human is ready
-  branding: { type: 'branding', depends_on: ['bootstrap'] }, // the product's identity applied to the starter (Phase 2 runs it)
+  branding: { type: 'branding', depends_on: ['bootstrap'] }, // the product's identity applied to the starter (the planned build commands run it)
 };
 export const RESERVED_NAMES = Object.keys(RESERVED_CARDS);
 const IN_PROGRESS = ['Design', 'Design Approved', 'Develop', 'Review', 'Deploy'];
@@ -316,7 +316,7 @@ export function addGap(backlog, title, evidence, now = new Date().toISOString())
   const name = `gap-${slug(title)}`;
   if (!slug(title)) throw new Error('a gap needs a title');
   if (backlog.cards[name]) return backlog;
-  backlog.cards[name] = card('starter-gap', [], null, ['type:starter-gap'], now, { evidence });
+  backlog.cards[name] = card('starter-gap', [], null, ['type:starter-gap'], now, { evidence, title: String(title).trim() });
   backlog.order = orderCards(backlog.cards);
   backlog.updated_at = now;
   return backlog;

@@ -1,15 +1,18 @@
-// Readiness checks for /jairus:doctor (rules/modes.md, rules/foundation.md → F0): the plugin's own needs (Claude
-// Code side: Node, git, plugin integrity, the local starter) and then what the starter itself declares it needs.
+// Readiness checks for /jairus:doctor (rules/modes.md, rules/foundation.md → F0): the plugin's own needs (Node, git,
+// plugin integrity, the local starter, in whichever AI tool runs it) and then what the starter itself declares it needs.
 // Nothing vendor-specific is checked here: integrations are reached through the workspace MCP servers.
 // Each check returns { level: 'pass' | 'warn' | 'fail', name, detail, fix }. Presence checks only:
 // a secret's value is never read into the result.
 import fs from 'node:fs';
 import path from 'node:path';
 import { minVersion, readRequirements } from './requirements.mjs';
+import { hooksStatus } from './machine.mjs';
 
 export const MIN_NODE = [20, 0];
-export const BIN_TOOLS = ['check-intent', 'copy-starter', 'make-backlog', 'validate-backlog', 'check-feature', 'render-feature', 'starter-requirements', 'prelive', 'env-set', 'state', 'backlog'];
-export const SKILLS_SHIPPED = ['doctor', 'init', 'board', 'ship', 'help'];
+// Every tool in bin/ (a test keeps this list equal to the folder), so a missing file is caught.
+export const BIN_TOOLS = ['check-intent', 'copy-starter', 'make-backlog', 'validate-backlog', 'starter-requirements', 'prelive', 'env-set', 'env-defer', 'team-settings', 'state', 'backlog', 'dashboard', 'git-hooks', 'mcp-config', 'jairus'];
+export const SKILLS_SHIPPED = ['doctor', 'init', 'board', 'ship', 'help', 'dashboard'];
+const REINSTALL = 'reinstall the plugin: npx jairus@latest update (then restart your tool)';
 
 const parseVersion = (s) => (/(\d+)\.(\d+)(?:\.(\d+))?/.exec(s ?? '') ?? []).slice(1, 4).map(Number);
 const atLeast = (v, min) => v[0] > min[0] || (v[0] === min[0] && (v[1] ?? 0) >= min[1]);
@@ -86,7 +89,10 @@ export function runChecks({ mode, run, env = process.env, nodeVersion = process.
       const want = `${req.corePackage}@${req.coreVersion}`;
       if (!req.coreRegistry) out.push(result(lvl('fail'), 'core registry', `.npmrc has no @jairus:registry line, so ${want} cannot install${note}`, "restore the starter's .npmrc"));
       else {
-        const r = run('npm', ['view', want, 'version', '--registry', req.coreRegistry]);
+        // The scoped flag, not --registry: the project's .npmrc scope line wins over --registry, and npm cannot expand
+        // its ${JAIRUS_REGISTRY_URL:-…} default (pnpm can), so without it npm fails on an invalid URL.
+        // No retries: a registry that is down answers at once, not after npm's backoff.
+        const r = run('npm', ['view', want, 'version', `--${req.corePackage.split('/')[0]}:registry=${req.coreRegistry}`, '--fetch-retries=0', '--fetch-timeout=5000']);
         out.push(r.ok && r.out.trim()
           ? result('pass', 'core registry', `${want} available from ${req.coreRegistry}`)
           : result(lvl('fail'), 'core registry', `${want} not available from ${req.coreRegistry}${note}`, "start the registry the starter's .npmrc names and publish the core to it (development: the workspace's scripts/registry.sh, then pnpm registry:publish in jairus-packages), or sign in to the hosted registry"));
@@ -102,20 +108,26 @@ export function runChecks({ mode, run, env = process.env, nodeVersion = process.
     const exists = (...p) => fsImpl.existsSync(at(...p));
     try {
       const pj = JSON.parse(fsImpl.readFileSync(at('.claude-plugin', 'plugin.json'), 'utf8'));
-      out.push(pj.name && pj.version ? result('pass', 'plugin manifest', `${pj.name} ${pj.version}`) : result('fail', 'plugin manifest', 'name or version missing', 'reinstall the plugin'));
-    } catch { out.push(result('fail', 'plugin manifest', 'missing or not valid JSON', 'reinstall the plugin: /plugin marketplace update jairus-plugin')); }
+      out.push(pj.name && pj.version ? result('pass', 'plugin manifest', `${pj.name} ${pj.version}`) : result('fail', 'plugin manifest', 'name or version missing', REINSTALL));
+    } catch { out.push(result('fail', 'plugin manifest', 'missing or not valid JSON', REINSTALL)); }
     const missing = SKILLS_SHIPPED.filter((s) => !exists('skills', s, 'SKILL.md'));
-    out.push(missing.length ? result('fail', 'command-skills', `missing: ${missing.join(', ')}`, 'reinstall the plugin') : result('pass', 'command-skills', 'all present'));
+    out.push(missing.length ? result('fail', 'command-skills', `missing: ${missing.join(', ')}`, REINSTALL) : result('pass', 'command-skills', 'all present'));
     const bins = BIN_TOOLS.filter((b) => !exists('bin', `${b}.mjs`));
-    out.push(bins.length ? result('fail', 'bin tools', `missing: ${bins.join(', ')}`, 'reinstall the plugin') : result('pass', 'bin tools', 'all present'));
-    try {
-      const hooks = JSON.parse(fsImpl.readFileSync(at('hooks', 'hooks.json'), 'utf8'));
-      const named = [...JSON.stringify(hooks).matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([A-Za-z0-9_./-]+)/g)].map((m) => m[1]);
-      const gone = named.filter((f) => !exists(...f.split('/')));
-      out.push(gone.length ? result('fail', 'hooks', `scripts missing: ${gone.join(', ')}`, 'reinstall the plugin') : result('pass', 'hooks', `${named.length} script reference(s) resolve`));
-    } catch { out.push(result('fail', 'hooks', 'hooks/hooks.json missing or not valid JSON', 'reinstall the plugin')); }
+    out.push(bins.length ? result('fail', 'bin tools', `missing: ${bins.join(', ')}`, REINSTALL) : result('pass', 'bin tools', 'all present'));
+    out.push(exists('scripts', 'secret-scan.mjs') ? result('pass', 'secret scan', 'present (a product gets it as git hooks)') : result('fail', 'secret scan', 'scripts/secret-scan.mjs missing', REINSTALL));
   }
-  return out;
+
+  // Inside a product: the secret scan guards its commits. Git keeps hooks per clone (machine.mjs → hooksStatus, the
+  // same check the jairus command and the status page use), so each clone installs them once.
+  if (project && wantPlugin && fsImpl.existsSync(path.join(project, '.git'))) {
+    const hooks = hooksStatus(project, pluginRoot ?? undefined);
+    const tool = pluginRoot ? path.join(pluginRoot, 'bin', 'git-hooks.mjs').split(path.sep).join('/') : '<plugin>/bin/git-hooks.mjs';
+    out.push(hooks.repo && !hooks.problems.length ? result('pass', 'git hooks', 'the secret scan runs on every commit and push') : result('warn', 'git hooks', `the secret scan is not installed in this clone (${hooks.problems.join('; ')})`, `node ${tool}`));
+  }
+  return out.map((c) => ({ ...c, section: SECTION_OF[c.name] ?? 'starter' }));
 }
+
+// Where each readiness check is reported (bin/lib/health.mjs → SECTIONS); every other one is about the starter.
+const SECTION_OF = { node: 'machine', git: 'machine', 'plugin manifest': 'jairus', 'command-skills': 'jairus', 'bin tools': 'jairus', 'secret scan': 'jairus', 'git hooks': 'project' };
 
 export const exitCode = (checks) => (checks.some((c) => c.level === 'fail') ? 1 : 0);

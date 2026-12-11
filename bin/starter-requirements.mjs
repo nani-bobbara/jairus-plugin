@@ -4,7 +4,7 @@
 // Prints the runtime and package manager (package.json engines/packageManager, .nvmrc), the env files of its
 // env examples (each app's apps/<app>/.env.example, or an older root .env.example), and every variable by section
 // with the starter's own comment and consumers; marks the
-// ones its comment says to generate. `--status` adds SET or EMPTY per variable by reading the named env files
+// ones its comment says to generate and the optional ones (their section's header says so). `--status` adds SET or EMPTY per variable by reading the named env files
 // by name only: a value is never printed. Exit 0 ok · 1 not a starter · 2 misused.
 import { envStatus, readRequirements } from './lib/requirements.mjs';
 
@@ -17,7 +17,7 @@ if (!req.name) { console.log(`FAIL ${dir} has no package.json`); process.exit(1)
 const status = args.includes('--status') ? envStatus(dir, req) : null;
 
 if (args.includes('--json')) {
-  console.log(JSON.stringify({ ...req, status: status && { files: status.files, missing: status.missing } }, null, 2));
+  console.log(JSON.stringify({ ...req, status: status && { files: status.files, missing: status.missing, optionalEmpty: status.optionalEmpty } }, null, 2));
   process.exit(0);
 }
 console.log(`STARTER ${req.name}`);
@@ -29,7 +29,10 @@ for (const s of req.sections) {
   console.log(`\nSECTION ${s.name}${s.consumers ? `  [${s.consumers}]` : ''} — ${s.example}`);
   for (const v of s.vars) {
     const mark = byName ? (byName.get(key(s.app, v.name)).setIn.length ? ' SET' : ' EMPTY') : '';
-    console.log(`  ${v.name}${mark}${v.generatable ? ' (generatable)' : ''} — ${v.consumers || 'any'} — ${v.comment || '(no comment)'}`);
+    console.log(`  ${v.name}${mark}${v.generatable ? ' (generatable)' : ''}${v.optional ? ' (optional)' : ''}${v.localOptional ? ' (optional locally)' : ''} — ${v.consumers || 'any'} — ${v.comment || '(no comment)'}`);
   }
 }
-if (status) console.log(`\n${status.missing.length} variable(s) empty or absent: ${status.missing.join(', ') || 'none'}`);
+if (status) {
+  console.log(`\n${status.missing.length} required variable(s) empty or absent: ${status.missing.join(', ') || 'none'}`);
+  if (status.optionalEmpty.length) console.log(`optional, left empty (never asked): ${status.optionalEmpty.join(', ')}`);
+}

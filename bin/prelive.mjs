@@ -4,6 +4,8 @@
 //   node prelive.mjs <file> list | done <id> | ack <id> "<reason>" | validate | check --before <point>
 // `check` exits 1 listing every open item due at or before the point (acknowledged and done items pass).
 // Items name needs, never values. Exit 0 ok · 1 blocking/invalid · 2 misused.
+import path from 'node:path';
+import { refresh } from './lib/pages.mjs';
 import { add, blocking, BEFORE, checkPrelive, load, save, setStatus } from './lib/prelive.mjs';
 
 const [file, cmd, ...rest] = process.argv.slice(2);
@@ -20,11 +22,11 @@ try {
     const item = add(doc, { what: positional[0], kind: opt('--kind'), before: opt('--before') });
     const errors = checkPrelive(doc);
     if (errors.length) { errors.forEach((e) => console.log(`FAIL ${e}`)); process.exit(1); }
-    save(file, doc); console.log(line(item));
+    save(file, doc); refresh(path.dirname(path.resolve(file))); console.log(line(item));
   } else if (cmd === 'done' || cmd === 'ack') {
     if (!positional[0] || (cmd === 'ack' && !positional[1])) usage();
     const item = setStatus(doc, positional[0], cmd === 'done' ? 'done' : 'acknowledged', positional[1]);
-    save(file, doc); console.log(line(item));
+    save(file, doc); refresh(path.dirname(path.resolve(file))); console.log(line(item));
   } else if (cmd === 'list') {
     doc.items.forEach((i) => console.log(line(i)));
     if (!doc.items.length) console.log('(none)');

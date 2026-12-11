@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/mcp.json",
-  "_comment": "Project-level MCP config template — the FIXED server set for the jairus stack (Next.js · Neon · Vercel · GitHub · Stripe). /jairus:ship writes this to the project root as .mcp.json. All servers are remote HTTP + browser OAuth — authorize once with `claude mcp login <server>`; no tokens in this file. Runtime app secrets live in the project's per-app .env.local files (each copied from the app's .env.example) and are separate from MCP auth. The plugin uses no vendor CLI: these servers are how it reaches each service.",
+  "_comment": "The FIXED MCP server set of a QA project (Next.js · Neon · Vercel · GitHub · Stripe). bin/mcp-config.mjs --mode qa adds these servers to the project config of each AI tool in use, in that tool's own file and format (bin/lib/tools.mjs: Claude Code .mcp.json, Copilot .vscode/mcp.json, Codex .codex/config.toml, Cursor .cursor/mcp.json, Antigravity .agents/mcp_config.json). All servers are remote HTTP with browser sign-in from each person's own tool: no token in any file. Runtime app secrets live in the per-app .env.local files and are separate from MCP sign-in. The plugin uses no vendor CLI: these servers are how it reaches each service.",
   "mcpServers": {
     "stripe": {
       "type": "http",
