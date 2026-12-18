@@ -76,16 +76,16 @@ export function readEnvExamples(dir, fsImpl = fs) {
 }
 
 /** Read package.json, .nvmrc, .npmrc and the env examples of a starter (or a product copy of it). The core is
- * installed from a registry: `coreRegistry` is the `@jairus:registry` line of `.npmrc`, its environment
- * references expanded from `processEnv`; `corePackage` and `coreVersion` are the first `@jairus/*` dependency of the
+ * installed from a registry: `coreRegistry` is the `@hey-jairus:registry` line of `.npmrc`, its environment
+ * references expanded from `processEnv`; `corePackage` and `coreVersion` are the first `@hey-jairus/*` dependency of the
  * root package.json (every one shares the version). */
 export function readRequirements(dir, fsImpl = fs, processEnv = process.env) {
   const read = (...p) => { try { return fsImpl.readFileSync(path.join(dir, ...p), 'utf8'); } catch { return null; } };
   const pkgText = read('package.json');
   const pkg = pkgText ? JSON.parse(pkgText) : null;
-  const registry = /^@jairus:registry\s*=\s*(\S+)/m.exec(read('.npmrc') ?? '');
+  const registry = /^@hey-jairus:registry\s*=\s*(\S+)/m.exec(read('.npmrc') ?? '');
   const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
-  const core = Object.keys(deps).find((n) => n.startsWith('@jairus/')) ?? null;
+  const core = Object.keys(deps).find((n) => n.startsWith('@hey-jairus/')) ?? null;
   const examples = readEnvExamples(dir, fsImpl);
   return {
     dir,

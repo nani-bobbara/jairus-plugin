@@ -43,8 +43,8 @@ test('a command-skill renders as an open Agent Skill: jairus-<name>, a plain des
 });
 
 test('neutral wording keeps registry scopes and rewrites only the kit root and command names', () => {
-  assert.equal(neutralText('see ${CLAUDE_PLUGIN_ROOT}/rules · run /jairus:ship · `jairus:board` · @jairus:registry · jairus@jairus-plugin', '/k'),
-    'see /k/rules · run /jairus-ship · `jairus-board` · @jairus:registry · jairus@jairus-plugin');
+  assert.equal(neutralText('see ${CLAUDE_PLUGIN_ROOT}/rules · run /jairus:ship · `jairus:board` · @hey-jairus:registry · jairus@jairus-plugin', '/k'),
+    'see /k/rules · run /jairus-ship · `jairus-board` · @hey-jairus:registry · jairus@jairus-plugin');
 });
 
 // ---------- the jairus command ----------

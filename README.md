@@ -1,4 +1,4 @@
-# jairus v0.8.0 — agentic micro-SaaS control plane for any AI coding tool
+# jairus v0.8.1 — agentic micro-SaaS control plane for any AI coding tool
 
 jairus is a plugin for AI coding tools (Claude Code, GitHub Copilot, OpenAI Codex, Google Antigravity and Cursor) that
 takes a product **intent** to a verified micro-SaaS. In an empty workspace, `init` interviews you one question at a time
@@ -14,7 +14,7 @@ The starter's core is **closed**: a product never edits it. Every domain feature
 (`plugins/<id>`) on top of it, product values live in `branding/`, and anything the core cannot
 express becomes a `starter-gap` card, never a workaround.
 
-> **Version 0.8.0: this build covers the Start phase** (`doctor`, `init`, `board`, `ship`, `help`, `dashboard`): from
+> **Version 0.8.1: this build covers the Start phase** (`doctor`, `init`, `board`, `ship`, `help`, `dashboard`): from
 > an idea to a project that builds and reaches its services. The commands that design, build, review and release each
 > feature are planned and not in this build. The first release is cut when Start is verified live.
 
@@ -333,7 +333,7 @@ explicit human message approves a gate. Registry and caps: [rules/gates.md](rule
 ### Stack
 
 A pnpm + turbo hexagonal monorepo from the starter: Next.js apps (portal, admin, cli) over a closed
-`@jairus/*` core, Neon Postgres with row-level security and Managed Better Auth, Stripe, and the
+`@hey-jairus/*` core, Neon Postgres with row-level security and Managed Better Auth, Stripe, and the
 product's own `plugins/*` and `branding/`. Every starter fact the plugin assumes:
 [rules/starter-contract.md](rules/starter-contract.md); the product's own READMEs win at runtime.
 
@@ -342,7 +342,7 @@ product's own `plugins/*` and `branding/`. Every starter fact the plugin assumes
 ## Safety notes
 
 - **Human gates.** No gate is approved implicitly. In DEV nothing leaves your machine.
-- **The core is read only.** The `@jairus/*` core is installed from a registry, never in the product; review fails when `jairus check` does (a patched, overridden or copied core package); gaps are `starter-gap` cards.
+- **The core is read only.** The `@hey-jairus/*` core is installed from a registry, never in the product; review fails when `jairus check` does (a patched, overridden or copied core package); gaps are `starter-gap` cards.
 - **Secrets.** The plugin never asks for, reads, prints or writes a secret value. It generates only what the starter says to
   generate (through `bin/env-set.mjs`, never echoed), and you put every other value in the gitignored env files yourself.
   `.env*` is never committed. A secret scan in the product's git hooks blocks a commit or push that holds key shapes or an
@@ -363,8 +363,8 @@ missing and prints the command. Types are checked by the starter's gate (`rules/
 
 ## Known limitations
 
-- **Core registry.** The hosted registry for releases is not chosen, so a product installs the core from the local
-  development registry (`scripts/registry.sh` in the workspace), which must be running for an install.
+- **Core registry.** A product installs the core from GitHub Packages, which needs a GitHub token with `read:packages`
+  (and, while the core is private, read access to its packages): `doctor` checks it and prints the sign-in command.
 - **QA release is blocked.** The starter ships no deploy workflows, so Gate F10 stops with a clear message until it
   does.
 - **DEV is not fully offline.** Neon Managed Better Auth exists only on Neon.

@@ -3,7 +3,7 @@
 //   node copy-starter.mjs --starter <dir> --dest <dir> [--keep .jairus,.mcp.json,.claude,README.md]
 // `--keep` lists top-level names the destination may already hold (init's seed files) so the project
 // can be created in place; without it the destination must be empty or absent. Copies the tracked and untracked-but-not-ignored files (`git ls-files -co --exclude-standard`),
-// excluding .git and node_modules, writes the product's root `jairus.json` (the @jairus/* version the starter pins,
+// excluding .git, node_modules and the starter's own LICENSE (a product chooses its own licence), writes the product's root `jairus.json` (the @hey-jairus/* version the starter pins,
 // which `jairus check` reads), then runs `git init` on branch main. It makes no commit. Prints one JSON line:
 //   {"source":"local","path":…,"sha":…,"dirty":bool,"core":"<version>","files":n,"dest":…}
 // Exit 0 done · 1 failed · 2 misused.
@@ -44,18 +44,19 @@ const dirty = git(starter, ['status', '--porcelain']).out.trim() !== '';
 const listed = git(starter, ['ls-files', '-co', '--exclude-standard', '-z']);
 if (!listed.ok) die(1, `git ls-files failed: ${listed.err}`);
 
-const excluded = (f) => f === '.git' || f.startsWith('.git/') || f.includes('/node_modules/') || f.startsWith('node_modules/');
+// The starter's LICENSE covers the template, not the product made from it: the product chooses its own.
+const excluded = (f) => f === '.git' || f.startsWith('.git/') || f.includes('/node_modules/') || f.startsWith('node_modules/') || f === 'LICENSE';
 const files = [...new Set(listed.out.split('\0').filter(Boolean))].filter((f) => !excluded(f));
 
-// The core comes from the registry at one version shared by every @jairus/* dependency.
+// The core comes from the registry at one version shared by every @hey-jairus/* dependency.
 const versions = new Set();
 for (const f of files.filter((f) => f === 'package.json' || f.endsWith('/package.json'))) {
   const from = path.join(starter, ...f.split('/'));
   if (!fs.existsSync(from)) continue;
   const p = JSON.parse(fs.readFileSync(from, 'utf8'));
-  for (const [n, v] of Object.entries({ ...p.dependencies, ...p.devDependencies, ...p.peerDependencies })) if (n.startsWith('@jairus/')) versions.add(v);
+  for (const [n, v] of Object.entries({ ...p.dependencies, ...p.devDependencies, ...p.peerDependencies })) if (n.startsWith('@hey-jairus/')) versions.add(v);
 }
-if (versions.size !== 1) die(1, versions.size ? `the starter's @jairus/* dependencies are on several versions (${[...versions].join(', ')})` : 'the starter depends on no @jairus/* package');
+if (versions.size !== 1) die(1, versions.size ? `the starter's @hey-jairus/* dependencies are on several versions (${[...versions].join(', ')})` : 'the starter depends on no @hey-jairus/* package');
 const [core] = versions;
 
 let copied = 0;

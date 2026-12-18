@@ -39,7 +39,7 @@ CRAFT DISPATCH
 Context : plugin root and project root (absolute) · mode · project name and one-liner · the stack (Next.js + Neon on
           jairus-starter; the core is read only) · current state · the agent's resources (rules/delegation.md)
 Role    : you are the <agent>; you own <its one task>; you do NOT present gates, move cards, write control files or
-          INTENT.md, edit the @jairus/* core, or dispatch another agent
+          INTENT.md, edit the @hey-jairus/* core, or dispatch another agent
 Action  : produce <the outputs of its contract> · in order · blockers to signal back
 Format  : the return JSON in your agent file, untruncated; signal a gate through it, never by presenting one
 Tone    : the rules files to apply (absolute paths) · any BLOCKER stops the work

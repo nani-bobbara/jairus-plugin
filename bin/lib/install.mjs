@@ -39,10 +39,12 @@ export function splitFrontmatter(text) {
   return { keys, body: lines.slice(end + 1).join('\n') };
 }
 
-/** The tool-neutral wording of a Claude Code file: the kit's absolute path and `/jairus-<command>` names. */
+/** The tool-neutral wording of a Claude Code file: the kit's absolute path and `/jairus-<command>` names.
+ *  A `jairus:` right after `@`, a word character or `-` is not a command: it is the registry scope
+ *  (`@hey-jairus:registry`) or part of another name. */
 export const neutralText = (text, kit) => text
   .replaceAll('${CLAUDE_PLUGIN_ROOT}', fwd(kit))
-  .replace(/(^|[^@\w])jairus:(?=[a-z])/g, '$1jairus-');
+  .replace(/(^|[^@\w-])jairus:(?=[a-z])/g, '$1jairus-');
 
 /** A command-skill as an open Agent Skill for any tool: name jairus-<command>, a plain description, a neutral body. */
 export function renderSkill(text, { kit, version }) {

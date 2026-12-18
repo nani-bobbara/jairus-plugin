@@ -43,29 +43,29 @@ test('DEV passes on a ready machine and checks no vendor tool or secret', () => 
   assert.match(by(post, 'starter env').detail, /1 variable/);
   assert.equal(by(post, 'node'), undefined, 'scope starter runs only the starter group');
   for (const n of ['neonctl', 'NEON_API_KEY', 'gh', 'vercel', 'VERCEL_TOKEN', 'stripe']) assert.equal(by(checks, n), undefined, n);
-  assert.equal(by(checks, 'core registry'), undefined, 'a starter with no @jairus/* dependency has no registry to check');
+  assert.equal(by(checks, 'core registry'), undefined, 'a starter with no @hey-jairus/* dependency has no registry to check');
 });
 
-test('the core registry: the pinned @jairus/* version must be available from the .npmrc registry', () => {
-  const { s } = mkStarter({ devDependencies: { '@jairus/config': '1.2.0' } });
+test('the core registry: the pinned @hey-jairus/* version must be available from the .npmrc registry', () => {
+  const { s } = mkStarter({ devDependencies: { '@hey-jairus/config': '1.2.0' } });
   const calls = [];
   const noNpmrc = runChecks({ mode: 'dev', run: okRun({ pnpm: '10.10.0' }), env: {}, nodeVersion: 'v22.14.0', starterDir: s, scope: 'starter' });
   assert.equal(by(noNpmrc, 'core registry').level, 'fail');
-  assert.match(by(noNpmrc, 'core registry').detail, /no @jairus:registry/);
-  fs.writeFileSync(path.join(s, '.npmrc'), '# comment\n@jairus:registry=http://127.0.0.1:4873/\n');
+  assert.match(by(noNpmrc, 'core registry').detail, /no @hey-jairus:registry/);
+  fs.writeFileSync(path.join(s, '.npmrc'), '# comment\n@hey-jairus:registry=https://npm.pkg.github.com/\n');
   const ok = runChecks({ mode: 'dev', run: (cmd, a) => { calls.push([cmd, ...a]); return { ok: true, out: cmd === 'npm' ? '1.2.0\n' : '10.10.0' }; }, env: {}, nodeVersion: 'v22.14.0', starterDir: s, scope: 'starter' });
   assert.equal(by(ok, 'core registry').level, 'pass');
-  assert.deepEqual(calls.find((c) => c[0] === 'npm'), ['npm', 'view', '@jairus/config@1.2.0', 'version', '--@jairus:registry=http://127.0.0.1:4873/', '--fetch-retries=0', '--fetch-timeout=5000'], 'the scoped flag (the .npmrc scope line would win over --registry), and no retries: a registry that is down answers at once');
+  assert.deepEqual(calls.find((c) => c[0] === 'npm'), ['npm', 'view', '@hey-jairus/config@1.2.0', 'version', '--@hey-jairus:registry=https://npm.pkg.github.com/', '--fetch-retries=0', '--fetch-timeout=5000'], 'the scoped flag (the .npmrc scope line would win over --registry), and no retries: a registry that is down answers at once');
   // The registry line may name an environment variable with a default, as the starter's does.
-  fs.writeFileSync(path.join(s, '.npmrc'), '@jairus:registry=${JAIRUS_REGISTRY_URL:-http://127.0.0.1:4873/}\n');
+  fs.writeFileSync(path.join(s, '.npmrc'), '@hey-jairus:registry=${JAIRUS_REGISTRY_URL:-https://npm.pkg.github.com/}\n');
   const viaRegistry = (env) => {
     const seen = [];
     runChecks({ mode: 'dev', run: (cmd, a) => { seen.push([cmd, ...a]); return { ok: true, out: '1.2.0' }; }, env, nodeVersion: 'v22.14.0', starterDir: s, scope: 'starter' });
-    return seen.find((c) => c[0] === 'npm').find((x) => x.startsWith('--@jairus:registry=')).replace('--@jairus:registry=', '');
+    return seen.find((c) => c[0] === 'npm').find((x) => x.startsWith('--@hey-jairus:registry=')).replace('--@hey-jairus:registry=', '');
   };
-  assert.equal(viaRegistry({}), 'http://127.0.0.1:4873/', 'unset: the default');
-  assert.equal(viaRegistry({ JAIRUS_REGISTRY_URL: '' }), 'http://127.0.0.1:4873/', 'empty: the default');
-  assert.equal(viaRegistry({ JAIRUS_REGISTRY_URL: 'https://registry.example/npm/' }), 'https://registry.example/npm/');
+  assert.equal(viaRegistry({}), 'https://npm.pkg.github.com/', 'unset: the default');
+  assert.equal(viaRegistry({ JAIRUS_REGISTRY_URL: '' }), 'https://npm.pkg.github.com/', 'empty: the default');
+  assert.equal(viaRegistry({ JAIRUS_REGISTRY_URL: 'http://127.0.0.1:4873/' }), 'http://127.0.0.1:4873/', 'set: the offline fallback');
   const down = runChecks({ mode: 'dev', run: (cmd) => ({ ok: cmd !== 'npm', out: '10.10.0' }), env: {}, nodeVersion: 'v22.14.0', starterDir: s, scope: 'starter' });
   assert.equal(by(down, 'core registry').level, 'fail');
   assert.match(by(down, 'core registry').fix, /registry/);
