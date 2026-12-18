@@ -18,16 +18,16 @@ closes.
 ## The starter and its core
 
 The starter is the product zone only: `apps/*`, `branding/`, `plugins/*`, `neon.ts` and the root configuration. The
-`@jairus/*` core is **not in the repository**: every app installs it from the registry that `.npmrc` names
-(its registry line for the `@jairus` scope: `JAIRUS_REGISTRY_URL`, else the local development registry), all
-`@jairus/*` dependencies pinned to one exact version. The root `jairus.json` (`{ "version": "<x.y.z>" }`) records
+`@hey-jairus/*` core is **not in the repository**: every app installs it from the registry that `.npmrc` names
+(its registry line for the `@hey-jairus` scope: GitHub Packages, or `JAIRUS_REGISTRY_URL` when set), all
+`@hey-jairus/*` dependencies pinned to one exact version. The root `jairus.json` (`{ "version": "<x.y.z>" }`) records
 that version; the starter ships it, and `bin/copy-starter.mjs` writes it only for a starter without one. The core's
-own `jairus check` reads it, and `jairus use <version>` moves every `@jairus/*` dependency and `jairus.json`
+own `jairus check` reads it, and `jairus use <version>` moves every `@hey-jairus/*` dependency and `jairus.json`
 together.
 
 Core documentation ships inside each installed package. Every core package is a dependency of the portal, so after
-`pnpm install` the README of `@jairus/<name>` is at `apps/portal/node_modules/@jairus/<name>/README.md`. In this
-plugin, "the `@jairus/plugin-kit` README" means that file.
+`pnpm install` the README of `@hey-jairus/<name>` is at `apps/portal/node_modules/@hey-jairus/<name>/README.md`. In this
+plugin, "the `@hey-jairus/plugin-kit` README" means that file.
 
 ## What the plugin reads
 
@@ -35,8 +35,8 @@ plugin, "the `@jairus/plugin-kit` README" means that file.
 |---|---|---|
 | Is it a starter, and which commit | root `package.json` `name` = `jairus-starter`; `starter.sha` in `.jairus/jairus.json` | `copy-starter`, `init` |
 | Runtime and package manager | root `package.json` `engines` and `packageManager`, `.nvmrc` | `doctor`, the bootstrap card (F4) |
-| The core and its registry | `.npmrc` (the registry line for the `@jairus` scope) and the pinned `@jairus/*` version in `package.json` | `doctor`, `copy-starter` |
-| Environment variables | each app's `apps/<app>/.env.example` (names, grouped by section; the app's tests keep it equal to what the app reads) and the env matrix in the `@jairus/config` README | the bootstrap and environment cards |
+| The core and its registry | `.npmrc` (the registry line for the `@hey-jairus` scope) and the pinned `@hey-jairus/*` version in `package.json` | `doctor`, `copy-starter` |
+| Environment variables | each app's `apps/<app>/.env.example` (names, grouped by section; the app's tests keep it equal to what the app reads) and the env matrix in the `@hey-jairus/config` README | the bootstrap and environment cards |
 | What is still missing | the starter CLI refuses with exit 2 before touching anything and names the missing groups (`apps/cli/README.md`) | the environment card |
 
 ## What the plugin calls
@@ -45,7 +45,7 @@ plugin, "the `@jairus/plugin-kit` README" means that file.
 pnpm install
 pnpm gate:core                        # the build checks (rules/gates.md)
 pnpm exec jairus check                # the core is untouched and on one version (the zone check)
-pnpm exec jairus use <version>        # an upgrade card: every @jairus/* dependency and jairus.json, then install
+pnpm exec jairus use <version>        # an upgrade card: every @hey-jairus/* dependency and jairus.json, then install
 pnpm dev
 TARGET_ENV=<env> pnpm db:setup        # also db:migrate | db:provision | db:seed | db:verify-rls
 pnpm auth:setup --yes · pnpm env:setup --yes
@@ -58,12 +58,12 @@ deploy workflow**: QA's first release (F10) is blocked until it does.
 
 | Zone | Where | Rule for every agent |
 |---|---|---|
-| Core | `@jairus/*`, installed from the registry (`node_modules`), never in the repository | **read only.** Never edited, patched, overridden or copied in; extended only through configuration, ports, props, slots and plugin contributions. Its version changes only through an upgrade card |
+| Core | `@hey-jairus/*`, installed from the registry (`node_modules`), never in the repository | **read only.** Never edited, patched, overridden or copied in; extended only through configuration, ports, props, slots and plugin contributions. Its version changes only through an upgrade card |
 | Product | `plugins/*`, `branding/`, `apps/*` (route files and wiring), `neon.ts` | editable |
 
-The zone check is `pnpm exec jairus check` (`rules/gates.md` → Build checks): it refuses a patched `@jairus/*`
-package, a local package named `@jairus/*`, an override or path that redirects one, a redefined design token, and
-`@jairus/*` dependencies on more than one version or on a version other than `jairus.json`'s. Any failure is a
+The zone check is `pnpm exec jairus check` (`rules/gates.md` → Build checks): it refuses a patched `@hey-jairus/*`
+package, a local package named `@hey-jairus/*`, an override or path that redirects one, a redefined design token, and
+`@hey-jairus/*` dependencies on more than one version or on a version other than `jairus.json`'s. Any failure is a
 `[BLOCKER]`. A need the core cannot express is never worked around: it is recorded as a `starter-gap` card
 (`rules/pipeline.md` → Unplanned Work Protocol).
 
@@ -72,5 +72,5 @@ package, a local package named `@jairus/*`, an override or path that redirects o
 Portal and admin screens are skeletons; page and slot contributions do not exist; there is no `businessTable()`
 helper (plugins write the standard table by hand); no deploy workflow; no machine-readable requirements
 manifest (the plugin parses the apps' `.env.example` files); no command that derives local connection strings from the Neon API
-key; the hosted registry for releases is not chosen, so a product installs the core from the local development
-registry until it is.
+key; nothing is published to GitHub Packages yet, so until the first snapshot is there a product installs the core
+from the workspace's local fallback registry (`JAIRUS_REGISTRY_URL=http://127.0.0.1:4873/`).

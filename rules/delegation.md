@@ -10,7 +10,7 @@ command-skill never restates an agent's resources: it dispatches by name, and th
 | Layer | Owns | Never |
 |---|---|---|
 | **Command-skill** (`skills/<command>/`) | preflight, input contract, dispatch, verifying the return, presenting gates, card moves and control-file writes, MCP reads and gated writes, the commits `rules/transitions.md` names | writes application code or tests |
-| **Agent** (`agents/<name>.md`) | one procedure and its return JSON | presents a gate, moves a card, writes a control file or `INTENT.md`, edits the `@jairus/*` core, dispatches another agent |
+| **Agent** (`agents/<name>.md`) | one procedure and its return JSON | presents a gate, moves a card, writes a control file or `INTENT.md`, edits the `@hey-jairus/*` core, dispatches another agent |
 | **Rules** (`rules/`) | the process contracts, each stated once | procedure for one agent; copies of starter guidance |
 | **Starter docs** (in the product) | stack, conventions, security model, how to extend | — they are read, never copied into the plugin |
 | **`bin/` tools** | deterministic checks and writes | judgment |

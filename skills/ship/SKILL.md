@@ -43,7 +43,7 @@ Record each step with `node ${CLAUDE_PLUGIN_ROOT}/bin/state.mjs .jairus step <F-
    then `node ${CLAUDE_PLUGIN_ROOT}/bin/team-settings.mjs --mode dev` (Claude Code's `.claude/settings.json` with the permissions and no
    marketplace entry, plus its pre-live item; never ask for a plugin URL in DEV); make sure `.gitignore` ignores `.env*` except
    the `.env.example` files and not `.jairus/`. Record the pin with
-   `state.mjs .jairus starter --path <path> --sha <40 hex> --dirty <bool> --core @jairus/* --product <product zones>`
+   `state.mjs .jairus starter --path <path> --sha <40 hex> --dirty <bool> --core @hey-jairus/* --product <product zones>`
    (the Product row of `rules/starter-contract.md` → Zones; the core version is in the root `jairus.json` the copy wrote). The workspace's existing `.git` history
    (if any) is reported to the human, not rewritten. Install the secret scan before the first commit: `node ${CLAUDE_PLUGIN_ROOT}/bin/git-hooks.mjs` (git pre-commit and
    pre-push hooks, in every tool). Commit `chore: jairus seed`. Step F3 `done`.

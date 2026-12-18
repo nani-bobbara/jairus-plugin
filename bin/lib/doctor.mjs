@@ -60,7 +60,7 @@ export function runChecks({ mode, run, env = process.env, nodeVersion = process.
   }
 
   // What the starter declares it needs, read from the project's copy of it (never hardcoded here), including the
-  // registry its @jairus/* core installs from. Inside a project
+  // registry its @hey-jairus/* core installs from. Inside a project
   // its gaps are failures; before init, read from the local starter, they are warnings: a heads-up, not a blocker.
   const isProduct = (dir) => fsImpl.existsSync(path.join(dir, '.jairus', 'jairus.json')) && fsImpl.existsSync(path.join(dir, 'package.json'));
   const project = starterDir ?? (isProduct(from) ? from : null);
@@ -87,7 +87,7 @@ export function runChecks({ mode, run, env = process.env, nodeVersion = process.
     }
     if (req.corePackage) {
       const want = `${req.corePackage}@${req.coreVersion}`;
-      if (!req.coreRegistry) out.push(result(lvl('fail'), 'core registry', `.npmrc has no @jairus:registry line, so ${want} cannot install${note}`, "restore the starter's .npmrc"));
+      if (!req.coreRegistry) out.push(result(lvl('fail'), 'core registry', `.npmrc has no @hey-jairus:registry line, so ${want} cannot install${note}`, "restore the starter's .npmrc"));
       else {
         // The scoped flag, not --registry: the project's .npmrc scope line wins over --registry, and npm cannot expand
         // its ${JAIRUS_REGISTRY_URL:-…} default (pnpm can), so without it npm fails on an invalid URL.
@@ -95,7 +95,7 @@ export function runChecks({ mode, run, env = process.env, nodeVersion = process.
         const r = run('npm', ['view', want, 'version', `--${req.corePackage.split('/')[0]}:registry=${req.coreRegistry}`, '--fetch-retries=0', '--fetch-timeout=5000']);
         out.push(r.ok && r.out.trim()
           ? result('pass', 'core registry', `${want} available from ${req.coreRegistry}`)
-          : result(lvl('fail'), 'core registry', `${want} not available from ${req.coreRegistry}${note}`, "start the registry the starter's .npmrc names and publish the core to it (development: the workspace's scripts/registry.sh, then pnpm registry:publish in jairus-packages), or sign in to the hosted registry"));
+          : result(lvl('fail'), 'core registry', `${want} not available from ${req.coreRegistry}${note}`, "sign in to GitHub Packages: gh auth refresh -s read:packages, then npm config set //npm.pkg.github.com/:_authToken \"$(gh auth token)\" (your account needs read access to the core's packages); offline, JAIRUS_REGISTRY_URL=http://127.0.0.1:4873/ with the workspace's scripts/registry.sh"));
       }
     }
     const count = req.sections.reduce((n, s) => n + s.vars.length, 0);

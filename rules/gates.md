@@ -68,8 +68,8 @@ BLOCKING ISSUES (any ❌ or BLOCKER finding)
 "Build checks" means, at the project root, all green:
 
 1. `pnpm install --frozen-lockfile`, from the registry the project's `.npmrc` names (`doctor --scope starter`
-   checks it answers). If it fails only on an integrity mismatch of an `@jairus/*` package (the local development
-   registry republished the same version), run plain `pnpm install` once and commit the lockfile
+   checks it answers). If it fails only on an integrity mismatch of an `@hey-jairus/*` package (the workspace's local
+   fallback registry republished the same version; GitHub Packages never does), run plain `pnpm install` once and commit the lockfile
 2. `pnpm gate:core` — root type-check, type-check and lint (includes the boundary rules), the app builds,
    unit tests with coverage ≥ 90% per package (`rules/starter-contract.md` → What the plugin calls).
 3. **Zone check** — `pnpm exec jairus check` exits 0: the core is untouched and on the one version in
